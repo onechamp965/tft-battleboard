@@ -376,3 +376,10 @@ button.danger:hover{background:#562d3b}
  .compare-controls,.compare-changes{gap:8px}
  .compare-controls select{font-size:13px}
 }
+
+.account-sign-in{display:inline-flex;align-items:center;justify-content:center;min-height:34px;border:1px solid #66523c;border-radius:8px;padding:5px 9px;color:var(--accent);background:#2a2730;font-size:12px;font-weight:700;white-space:nowrap}
+.account-sign-in:hover{background:#373041;border-color:#ad8152}
+#account-save:not(:disabled){border-color:#8a6742;color:var(--accent)}
+#account-save:disabled{opacity:.65}
+.account-actions{align-items:center}
+@media(max-width:430px){.header-right{gap:5px}.header-right .season{display:none}.account-actions button{white-space:normal}}

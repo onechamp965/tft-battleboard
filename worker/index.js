@@ -177,6 +177,7 @@ async function patchResponse(request,ctx) {
 export default {
   async fetch(request,env,ctx) {
     const path = new URL(request.url).pathname;
+    if (path === '/api/account' || path === '/api/my-builds') return accountFetch(request,env,path);
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
     let response;
     if (path === '/api/patch-notes') response = await patchResponse(request,ctx);

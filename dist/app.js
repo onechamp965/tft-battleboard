@@ -39,6 +39,7 @@ const histories = new Map();
 let filter = {champions:'all',items:'core',augments:'all'};
 let searches = {champions:'',items:'',augments:''};
 let undo = [], redo = [], toastTimer;
+let cloudAccount = null;
 
 const image = (url, alt = '', lazy = false) => url ? `<img src="${escape(url)}" alt="${escape(alt)}" draggable="false" ${lazy ? 'loading="lazy"' : ''} decoding="async">` : '';
 const attr = (type, id, count = '') => `data-detail="${type}" data-key="${escape(id)}" data-count="${count}"`;
@@ -89,6 +90,10 @@ function decode(input) {
 
 function persist() {
   currentPlan().board = state;
+  if (cloudAccount) {
+    refreshAccountButton();
+    return;
+  }
   try {
     localStorage.setItem(plansStorageKey, JSON.stringify({activePlanId,plans}));
   } catch {
@@ -100,31 +105,174 @@ function currentPlan() {
   return plans.find(plan => plan.id === activePlanId);
 }
 
-function loadPlans() {
+function normalizePlans(saved) {
+  const ids = new Set();
+  return (Array.isArray(saved?.plans) ? saved.plans : []).flatMap(plan => {
+    if (!plan || typeof plan.id !== 'string' || !/^[\w-]{1,80}$/.test(plan.id) || ids.has(plan.id)) return [];
+    try {
+      const board = sanitize(plan.board);
+      ids.add(plan.id);
+      return [{id:plan.id,name:String(plan.name || '전장').trim().slice(0,35) || '전장',
+        folder:Object.hasOwn(folders,plan.folder) ? plan.folder : 'reroll',
+        type:Object.hasOwn(deckTypes,plan.type) ? plan.type : '',board}];
+    } catch { return []; }
+  });
+}
+
+function deviceBuilds() {
   try {
     const saved = JSON.parse(localStorage.getItem(plansStorageKey) || 'null');
-    const ids = new Set();
-    for (const plan of Array.isArray(saved?.plans) ? saved.plans : []) {
-      if (!plan || typeof plan.id !== 'string' || ids.has(plan.id)) continue;
-      try {
-        plans.push({id:plan.id,name:String(plan.name || '전장').slice(0,35),
-          folder:Object.hasOwn(folders,plan.folder) ? plan.folder : 'reroll',
-          type:Object.hasOwn(deckTypes,plan.type) ? plan.type : '',
-          board:sanitize(plan.board)});
-        ids.add(plan.id);
-      } catch { /* Other saved plans are still usable. */ }
-    }
-    activePlanId = ids.has(saved?.activePlanId) ? saved.activePlanId : plans[0]?.id;
+    const available = normalizePlans(saved);
+    if (available.length) return {activePlanId:saved.activePlanId,plans:available};
   } catch { /* Fall back to the previous saved board. */ }
-  if (plans.length) return;
-  let board = emptyState();
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved) board = sanitize(JSON.parse(saved));
+    if (saved) return {plans:[{id:crypto.randomUUID(),name:'전장 1',folder:'reroll',type:'',board:sanitize(JSON.parse(saved))}]};
   } catch { toast('저장된 조합을 불러오지 못했습니다.'); }
-  const plan = {id:crypto.randomUUID(),name:'전장 1',folder:'reroll',board};
-  plans = [plan];
-  activePlanId = plan.id;
+  return null;
+}
+
+function loadPlans(saved) {
+  plans = normalizePlans(saved);
+  if (!plans.length) plans = [{id:crypto.randomUUID(),name:'전장 1',folder:'reroll',type:'',board:emptyState()}];
+  activePlanId = plans.find(plan => plan.id === saved?.activePlanId)?.id || plans[0].id;
+  state = currentPlan().board;
+}
+
+const serializeBuilds = () => JSON.stringify({activePlanId,plans});
+const unsavedAccountBuilds = () => cloudAccount && serializeBuilds() !== cloudAccount.saved;
+
+function warnUnsavedAccountBuilds(event) {
+  event.preventDefault();
+  event.returnValue = '';
+}
+
+function refreshAccountButton() {
+  if (!cloudAccount) return;
+  const button = $('#account-save');
+  const dirty = unsavedAccountBuilds();
+  button.hidden = false;
+  button.disabled = cloudAccount.saving || cloudAccount.loading || !dirty;
+  button.textContent = cloudAccount.saving ? '저장 중…' : dirty ? '계정에 저장' : '계정 저장됨';
+  if (dirty) window.addEventListener('beforeunload',warnUnsavedAccountBuilds);
+  else window.removeEventListener('beforeunload',warnUnsavedAccountBuilds);
+}
+
+async function accountRequest(path,options = {}) {
+  return fetch(path,{cache:'no-store',signal:AbortSignal.timeout(8000),...options});
+}
+
+async function readAccountBuilds() {
+  const response = await accountRequest('./api/my-builds');
+  if (!response.ok) throw Error('account unavailable');
+  const result = await response.json();
+  if (!Number.isSafeInteger(result.revision) || result.revision < 0) throw Error('invalid revision');
+  return result;
+}
+
+async function loadAccount() {
+  try {
+    const response = await accountRequest('./api/account');
+    if (!response.ok || !(await response.json()).signedIn) return false;
+    const {builds,revision} = await readAccountBuilds();
+    loadPlans(builds);
+    cloudAccount = {revision,saved:serializeBuilds(),saving:false,loading:false};
+    $('#account-sign-in').hidden = true;
+    $('#account-menu').hidden = false;
+    refreshAccountButton();
+    return true;
+  } catch {
+    toast('계정 저장에 연결하지 못했습니다. 이 기기의 덱으로 작업할 수 있습니다.');
+    return false;
+  }
+}
+
+async function saveAccountBuilds() {
+  if (!unsavedAccountBuilds() || cloudAccount.saving || cloudAccount.loading) return;
+  if (plans.length > 200) return toast('계정에는 전장을 최대 200개 저장할 수 있습니다.');
+  const snapshot = serializeBuilds();
+  cloudAccount.saving = true;
+  refreshAccountButton();
+  try {
+    const response = await accountRequest('./api/my-builds',{
+      method:'PUT',headers:{'content-type':'application/json'},
+      body:JSON.stringify({revision:cloudAccount.revision,builds:JSON.parse(snapshot)}),
+    });
+    if (response.status === 409) {
+      showDialog('다른 기기에서 덱을 저장했습니다.',`<p>현재 작업은 이 탭에 남아 있습니다. 계정에 저장된 최신 덱으로 바꾸려면 다시 불러오세요.</p><div class="dialog-actions"><button data-action="close">계속 보기</button><button class="primary" data-action="reload-account">계정 덱 다시 불러오기</button></div>`);
+      return;
+    }
+    if (response.status === 401) return toast('로그인이 만료됐습니다. 이 탭을 열어 두고 다른 탭에서 다시 로그인해 주세요.');
+    if (response.status === 413) return toast('덱 저장 용량을 초과했습니다. 일부 전장을 정리한 뒤 다시 저장해 주세요.');
+    if (!response.ok) throw Error('save failed');
+    const result = await response.json();
+    cloudAccount.revision = result.revision;
+    cloudAccount.saved = snapshot;
+    toast('계정에 덱을 저장했습니다.');
+  } catch { toast('계정에 저장하지 못했습니다. 다시 시도해 주세요.'); }
+  finally {
+    cloudAccount.saving = false;
+    refreshAccountButton();
+  }
+}
+
+async function reloadAccountBuilds() {
+  if (!cloudAccount || cloudAccount.saving || cloudAccount.loading) return;
+  if (unsavedAccountBuilds() && !window.confirm('저장하지 않은 변경을 지우고 계정에 저장된 덱을 불러올까요?')) return;
+  cloudAccount.loading = true;
+  refreshAccountButton();
+  const started = serializeBuilds();
+  try {
+    const {builds,revision} = await readAccountBuilds();
+    if (started !== serializeBuilds()) return toast('작업 중인 변경이 있습니다. 다시 불러오려면 한 번 더 눌러 주세요.');
+    loadPlans(builds);
+    cloudAccount.revision = revision;
+    cloudAccount.saved = serializeBuilds();
+    histories.clear();
+    undo = [];
+    redo = [];
+    selected = pendingItem = selectedSummon = focusedTrait = null;
+    compareSelection.fill(null);
+    dialog.close();
+    render();
+    if (activeView === 'compare') renderComparison();
+    toast('계정에 저장된 덱을 불러왔습니다.');
+  } catch { toast('계정에 저장된 덱을 불러오지 못했습니다.'); }
+  finally {
+    cloudAccount.loading = false;
+    refreshAccountButton();
+  }
+}
+
+function importDeviceBuilds() {
+  if (!cloudAccount) return;
+  const incoming = deviceBuilds()?.plans || [];
+  const existing = new Set(plans.map(({name,folder,type,board}) => JSON.stringify([name,folder,type || '',board])));
+  const additions = incoming.filter(({name,folder,type,board}) => {
+    const key = JSON.stringify([name,folder,type || '',board]);
+    if (existing.has(key)) return false;
+    existing.add(key);
+    return true;
+  });
+  if (!additions.length) return toast('가져올 새 덱이 없습니다.');
+  const emptyAccount = cloudAccount.revision === 0 && !unsavedAccountBuilds();
+  if ((emptyAccount ? 0 : plans.length) + additions.length > 200) return toast('계정에는 전장을 최대 200개 저장할 수 있습니다.');
+  if (emptyAccount) plans = [];
+  const ids = new Set(plans.map(plan => plan.id));
+  for (const plan of additions) {
+    const id = ids.has(plan.id) ? crypto.randomUUID() : plan.id;
+    plans.push({...plan,id});
+    ids.add(id);
+  }
+  dialog.close();
+  if (emptyAccount) {
+    activePlanId = plans[0].id;
+    state = plans[0].board;
+  }
+  persist();
+  render();
+  if (activeView === 'compare') renderComparison();
+  toast(`${additions.length}개 덱을 가져왔습니다. 계정에 저장을 눌러 완료하세요.`);
 }
 
 function activatePlan(plan, refresh = true) {
@@ -1058,6 +1206,25 @@ function loadSmeechExample() {
 }
 
 const actions = {
+  account() {
+    showDialog('내 계정',`<p>덱은 계정에 저장한 뒤 다른 기기에서 같은 ChatGPT 계정으로 열 수 있습니다.</p>
+      <div class="dialog-actions account-actions">
+        <button data-action="import-device">이 기기 덱 가져오기</button>
+        <button data-action="reload-account">계정 덱 다시 불러오기</button>
+        <a class="account-sign-in" id="account-sign-out" target="_top" href="/signout-with-chatgpt?return_to=%2F">로그아웃</a>
+      </div>`);
+    $('#account-sign-out').addEventListener('click',event => {
+      if (cloudAccount.saving || cloudAccount.loading ||
+          (unsavedAccountBuilds() && !window.confirm('저장하지 않은 변경을 지우고 로그아웃할까요?'))) {
+        event.preventDefault();
+        return;
+      }
+      window.removeEventListener('beforeunload',warnUnsavedAccountBuilds);
+    });
+  },
+  'save-account':saveAccountBuilds,
+  'reload-account':reloadAccountBuilds,
+  'import-device':importDeviceBuilds,
   'new-plan'() { if (state) planDialog(); },
   'plan-menu'(button) {
     const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
@@ -1460,8 +1627,7 @@ async function start() {
     $('#catalog').innerHTML = '<p class="no-results">게임 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>';
     return;
   }
-  loadPlans();
-  state = currentPlan().board;
+  if (!await loadAccount()) loadPlans(deviceBuilds());
   if (location.hash.startsWith('#BB19.')) {
     try { openSharedPlan(false); }
     catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }

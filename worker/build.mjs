@@ -7,6 +7,7 @@ const assets = Object.fromEntries(await Promise.all(files.map(async name => [
   '/'+name,
   {type:mime[name.split('.').at(-1)],base64:(await readFile(new URL(name,dist))).toString('base64')},
 ])));
+const account = await readFile(new URL('./account.js',import.meta.url),'utf8');
 const worker = await readFile(new URL('./index.js',import.meta.url),'utf8');
 await mkdir(new URL('server/',dist),{recursive:true});
-await writeFile(new URL('server/index.js',dist),`const siteAssets = ${JSON.stringify(assets)};\n${worker}`);
+await writeFile(new URL('server/index.js',dist),`const siteAssets = ${JSON.stringify(assets)};\n${account}\n${worker}`);
