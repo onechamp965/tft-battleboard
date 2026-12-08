@@ -29,6 +29,7 @@ const tooltip = $('#tooltip');
 const dialog = $('#dialog');
 let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
 let activeTab = 'champions', activeView = 'board', selectedSummon = null;
+const compareSelection = [null,null];
 let boardScrollBeforeNotes = 0;
 const patchRefreshMs = 5 * 60 * 1000;
 let patchTimer, patchRequest, lastPatchCheck = 0, officialPatch;
@@ -484,27 +485,23 @@ function renderBoard() {
   tray.hidden = !pieces.length && !combatSummons;
   tray.innerHTML = `<strong>추가 기물 <small>${pieces.length}</small></strong><div>${pieces.map(piece => `<span class="summon-entry"><button data-summon="${piece.id}" draggable="true" aria-pressed="${selectedSummon === piece.id}">${image(piece.icon)}${piece.name}${piece.slot === null ? ' · 배치 대기' : ''}</button>${piece.type === 'instrument' ? instrumentPicker(piece) : ''}</span>`).join('')}</div>${pieces.some(piece => piece.type === 'instrument') ? '<small class="range-key">비치 팝 강화 칸</small>' : ''}${combatSummons ? `<small>펜타킬 ${combatSummons.count >= 7 ? '강철의 여인과 망령은 전투 중 소환됩니다.' : '망령은 전투 중 소환됩니다.'}</small>` : ''}`;
   $('.field-title [data-level]').innerHTML = levelOptions();
-  $('#board').innerHTML = Array.from({length:4}, (_,row) => {
-    const tiles = Array.from({length:7}, (_,column) => {
-      const index = row * 7 + column;
-      const unit = state.board[index];
-      const champ = unit && data.champions[unit.id];
-      const piece = inSlot.get(index);
-      const spot = spotlight?.slot === index;
-      const inBeachRange = beach.has(index);
-      const focusClass = unit && focusedTrait ? (Object.hasOwn(unitTraits(unit),focusedTrait) ? 'trait-match' : 'trait-muted') : '';
-      const recommended = rowHint !== null && !unit && !piece && (rowHint === 0 ? row === 0 : row >= 2);
-      const label = `${row+1}행 ${column+1}열 ${champ ? `${champ.name} ${unit.stars}성` : piece?.name || '빈 칸'}${inBeachRange ? ' · 비치 팝 강화 칸' : ''}`;
-      const equipment = unit ? unit.items.map((id,slot) => miniItem(id,`data-item-slot="${slot}" data-cell="${index}" draggable="true"`)).join('') : piece?.items.map(id => miniItem(id)).join('');
-      return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''} ${inBeachRange ? 'beach-range' : ''} ${champ && inBeachRange ? 'beach-buffed' : ''} ${focusClass}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
-        <button class="hex-hit" aria-label="${escape(label)}" ${champ ? `draggable="true" ${attr('champions',unit.id,unit.stars)}` : piece ? `data-summon="${piece.id}" draggable="true" ${attr('traits',piece.trait)}` : ''}>
-          <span class="hex-face">${champ ? image(champ.icon) : piece ? image(piece.icon) : ''}</span>
-          ${champ ? `<span class="stars" aria-hidden="true">${'★'.repeat(unit.stars)}</span><span class="hex-name">${escape(champ.name)}</span>` : piece ? `<span class="hex-name">${piece.name}</span>` : recommended ? '<span class="placement-score">추천</span>' : ''}
-        </button>${piece?.type === 'instrument' ? instrumentPicker(piece) : ''}${equipment ? `<div class="hex-items">${equipment}</div>` : ''}${spot ? '<button class="spotlight" data-summon="spotlight-1" aria-label="스포트라이트 이동" draggable="true">✦</button>' : ''}
-      </div>`;
-    }).join('');
-    return `<div class="board-row">${tiles}</div>`;
-  }).join('');
+  $('#board').innerHTML = boardRows((row,column) => {
+    const index = row * 7 + column;
+    const unit = state.board[index];
+    const champ = unit && data.champions[unit.id];
+    const piece = inSlot.get(index);
+    const spot = spotlight?.slot === index;
+    const inBeachRange = beach.has(index);
+    const focusClass = unit && focusedTrait ? (Object.hasOwn(unitTraits(unit),focusedTrait) ? 'trait-match' : 'trait-muted') : '';
+    const recommended = rowHint !== null && !unit && !piece && (rowHint === 0 ? row === 0 : row >= 2);
+    const label = `${row+1}행 ${column+1}열 ${champ ? `${champ.name} ${unit.stars}성` : piece?.name || '빈 칸'}${inBeachRange ? ' · 비치 팝 강화 칸' : ''}`;
+    const equipment = unit ? unit.items.map((id,slot) => miniItem(id,`data-item-slot="${slot}" data-cell="${index}" draggable="true"`)).join('') : piece?.items.map(id => miniItem(id)).join('');
+    return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''} ${inBeachRange ? 'beach-range' : ''} ${champ && inBeachRange ? 'beach-buffed' : ''} ${focusClass}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
+      <button class="hex-hit" aria-label="${escape(label)}" ${champ ? `draggable="true" ${attr('champions',unit.id,unit.stars)}` : piece ? `data-summon="${piece.id}" draggable="true" ${attr('traits',piece.trait)}` : ''}>
+        ${tilePortrait(unit,piece,recommended)}
+      </button>${piece?.type === 'instrument' ? instrumentPicker(piece) : ''}${equipment ? `<div class="hex-items">${equipment}</div>` : ''}${spot ? '<button class="spotlight" data-summon="spotlight-1" aria-label="스포트라이트 이동" draggable="true">✦</button>' : ''}
+    </div>`;
+  });
   $('#unit-count').textContent = `${state.board.filter(Boolean).length}명`;
   if (focusedHex !== null) $(`[data-hex="${focusedHex}"] .hex-hit`)?.focus({preventScroll:true});
   const help = guide ? '사거리 기준 추천 위치입니다. 챔피언을 선택하거나 끌어 보세요.' : '목록에서 챔피언을 클릭하거나 끌어 배치하세요. 오른쪽 클릭으로 제거할 수 있습니다.';
@@ -592,6 +589,104 @@ function render() {
   renderUnlock();
 }
 
+function boardRows(tile) {
+  return Array.from({length:4}, (_,row) => `<div class="board-row">${Array.from({length:7}, (_,column) => tile(row,column)).join('')}</div>`).join('');
+}
+
+function tilePortrait(unit,piece,recommended = false) {
+  const champ = unit && data.champions[unit.id];
+  const name = champ?.name || piece?.name;
+  return `<span class="hex-face">${image(champ?.icon || piece?.icon)}</span>
+    ${unit ? `<span class="stars" aria-hidden="true">${'★'.repeat(unit.stars)}</span>` : ''}
+    ${name ? `<span class="hex-name">${escape(name)}</span>` : recommended ? '<span class="placement-score">추천</span>' : ''}`;
+}
+
+function compareDecks() {
+  const base = exampleBoard();
+  base.board[14] = null;
+  const upgrade = structuredClone(base);
+  upgrade.level = 9;
+  upgrade.board[24] = {id:'DA_MissFortune19',stars:2,items:[],core:false};
+  return [
+    ...plans,
+    {id:'example-base', name:'예시 기본형', board:base},
+    {id:'example-upgrade', name:'예시 벨류업', board:upgrade},
+  ];
+}
+
+function compareBoard(plan,traits,changed,mark) {
+  const comp = plan.board;
+  const pieces = summonLayout(comp,traits);
+  const beach = beachCoverage(pieces);
+  const inSlot = new Map(pieces.filter(piece => !piece.overlay).map(piece => [piece.slot,piece]));
+  const spotlight = pieces.find(piece => piece.overlay);
+  const board = boardRows((row,column) => {
+    const slot = row * 7 + column;
+    const unit = comp.board[slot];
+    const piece = inSlot.get(slot);
+    const champ = unit && data.champions[unit.id];
+    const label = champ ? `${champ.name} ${unit.stars}성` : piece?.name;
+    const items = unit?.items || piece?.items || [];
+    return `<div class="hex ${piece ? 'summoned' : ''} ${beach.has(slot) ? 'beach-range' : ''} ${beach.has(slot) && unit ? 'beach-buffed' : ''}" ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
+      <span class="hex-hit" ${label ? `role="img" aria-label="${escape(label)}" title="${escape(label)}"` : 'aria-hidden="true"'}>${tilePortrait(unit,piece)}</span>
+      ${changed.has(slot) ? `<span class="compare-marker ${mark}" aria-hidden="true">${mark === 'added' ? '+' : '−'}</span>` : ''}
+      ${items.length ? `<span class="hex-items">${items.map(id => `<span class="mini-item" title="${escape(data.items[id].name)}">${image(data.items[id].icon,data.items[id].name)}</span>`).join('')}</span>` : ''}
+      ${spotlight?.slot === slot ? '<span class="spotlight" title="스포트라이트">✦</span>' : ''}
+    </div>`;
+  });
+  return `<article class="compare-card">
+    <header><h2>${escape(plan.name)} ${deckTypeBadge(plan.type)}</h2><span>${comp.level}레벨 · ${comp.board.filter(Boolean).length}명</span></header>
+    <div class="battlefield"><div class="field-label"><span>전방</span></div><div class="board">${board}</div><div class="field-label rear"><span>후방</span></div></div>
+    <div class="compare-traits" aria-label="활성 특성">${traits.filter(trait => trait.tier).map(({trait,count}) => `<span>${image(trait.icon)} ${escape(trait.name)} ${count}</span>`).join('') || '<span>활성 특성 없음</span>'}</div>
+  </article>`;
+}
+
+function unmatchedSlots(board,other) {
+  const remaining = new Map();
+  other.forEach((unit,slot) => {
+    if (unit && board[slot]?.id !== unit.id) remaining.set(unit.id,(remaining.get(unit.id) || 0) + 1);
+  });
+  return new Set(board.flatMap((unit,slot) => {
+    if (!unit || other[slot]?.id === unit.id) return [];
+    const count = remaining.get(unit.id) || 0;
+    if (!count) return [slot];
+    remaining.set(unit.id,count-1);
+    return [];
+  }));
+}
+
+function renderComparison() {
+  const decks = compareDecks();
+  const selects = [$('#compare-base'),$('#compare-upgrade')];
+  const [base,upgrade] = selects.map((select,index) => {
+    const level = 8 + index;
+    const sample = decks.at(index === 0 ? -2 : -1);
+    const fallback = plans.find(plan => plan.id === activePlanId && plan.board.level === level && plan.board.board.some(Boolean)) ||
+      plans.find(plan => plan.board.level === level && plan.board.board.some(Boolean)) || sample;
+    const chosen = decks.find(plan => plan.id === compareSelection[index]) || fallback;
+    select.innerHTML = `<optgroup label="저장한 전장">${plans.map(plan => `<option value="${escape(plan.id)}">${escape(plan.name)} · ${plan.board.level}레벨 · ${folders[plan.folder]}</option>`).join('')}</optgroup>
+      <optgroup label="비교 예시">${decks.slice(-2).map(plan => `<option value="${plan.id}">${plan.name} · ${plan.board.level}레벨</option>`).join('')}</optgroup>`;
+    select.value = chosen.id;
+    return chosen;
+  });
+  const before = traitSummary(base.board), after = traitSummary(upgrade.board);
+  const removed = unmatchedSlots(base.board.board,upgrade.board.board);
+  const added = unmatchedSlots(upgrade.board.board,base.board.board);
+  const names = (plan,slots) => [...slots].map(slot => data.champions[plan.board.board[slot].id].name).join(', ');
+  const traitChanges = new Map(before.map(({id,trait,tier}) => [id,{name:trait.name,from:tier?.min || 0,to:0}]));
+  for (const {id,trait,tier} of after) {
+    const entry = traitChanges.get(id) || {name:trait.name,from:0};
+    traitChanges.set(id,{...entry,to:tier?.min || 0});
+  }
+  const differences = [...traitChanges.values()].filter(({from,to}) => from !== to);
+  $('#compare-changes').innerHTML = `<div><h2>추가·교체 기물</h2>
+    ${added.size ? `<p class="added"><strong>추가</strong> ${escape(names(upgrade,added))}</p>` : ''}
+    ${removed.size ? `<p class="removed"><strong>제외</strong> ${escape(names(base,removed))}</p>` : ''}
+    ${!added.size && !removed.size ? '<p>추가하거나 제외한 챔피언 없음</p>' : ''}</div>
+    <div><h2>활성 특성 변화</h2>${differences.length ? `<ul>${differences.map(({name,from,to}) => `<li><strong>${escape(name)}</strong> ${from || '미활성'} → ${to || '미활성'}</li>`).join('')}</ul>` : '<p>활성 단계 변화 없음</p>'}</div>`;
+  $('#compare-boards').innerHTML = compareBoard(base,before,removed,'removed') + compareBoard(upgrade,after,added,'added');
+}
+
 function renderPatchSummary(data) {
   const latest = data.updates[0];
   const isCurated = data.version === '19.1' && latest.date === '2026-12-08';
@@ -651,8 +746,9 @@ function setView(view) {
   $('#board-view').hidden = view !== 'board';
   $('#unlock-view').hidden = view !== 'unlocks';
   $('#patch-view').hidden = view !== 'patches';
-  $('.page-actions').hidden = view === 'patches';
-  $('#view-heading').textContent = {board:'전장 배치',unlocks:'해금 가이드',patches:'패치 노트'}[view];
+  $('#compare-view').hidden = view !== 'compare';
+  $('.page-actions').hidden = view === 'patches' || view === 'compare';
+  $('#view-heading').textContent = {board:'전장 배치',compare:'8·9레벨 조합 비교',unlocks:'해금 가이드',patches:'패치 노트'}[view];
   for (const button of document.querySelectorAll('.sidebar [data-view]')) {
     if (button.dataset.view === view) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -662,6 +758,7 @@ function setView(view) {
     checkPatchNotes();
     patchTimer = setInterval(checkPatchNotes,patchRefreshMs);
   }
+  if (view === 'compare') renderComparison();
   renderUnlock();
 }
 
@@ -922,7 +1019,7 @@ async function exportPng() {
   }
 }
 
-function loadExample() {
+function exampleBoard() {
   const next = emptyState();
   const specs = [
     [3,'Nasus',['DA_GargoyleStoneplate']],
@@ -938,10 +1035,14 @@ function loadExample() {
   for (const [slot,name,items] of specs) {
     next.board[slot] = {id:`DA_${name}19`,stars:2,items,core:name === 'Jhin' || name === 'Nasus'};
   }
+  return next;
+}
+
+function loadExample() {
   selected = null;
   pendingItem = null;
   selectedSummon = null;
-  apply(next);
+  apply(exampleBoard());
   toast('예시 조합을 불러왔습니다.');
 }
 
@@ -1060,6 +1161,12 @@ const actions = {
 };
 
 function initEvents() {
+  $('#compare-view').addEventListener('change', event => {
+    const index = ['compare-base','compare-upgrade'].indexOf(event.target.id);
+    if (index === -1) return;
+    compareSelection[index] = event.target.value;
+    renderComparison();
+  });
   $('#clear-search').addEventListener('click', () => {
     const search = $('#search');
     search.value = '';
