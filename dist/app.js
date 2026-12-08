@@ -29,6 +29,7 @@ const tooltip = $('#tooltip');
 const dialog = $('#dialog');
 let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
 let activeTab = 'champions', activeView = 'board', selectedSummon = null;
+let boardScrollBeforeNotes = 0;
 let focusedTrait = null, plans = [], activePlanId;
 const folderOpen = new Set(Object.keys(folders));
 const histories = new Map();
@@ -590,7 +591,9 @@ function setView(view) {
   activeView = view;
   $('#board-view').hidden = view !== 'board';
   $('#unlock-view').hidden = view !== 'unlocks';
-  $('#view-heading').textContent = view === 'board' ? '전장 배치' : '해금 가이드';
+  $('#patch-view').hidden = view !== 'patches';
+  $('.page-actions').hidden = view === 'patches';
+  $('#view-heading').textContent = {board:'전장 배치',unlocks:'해금 가이드',patches:'패치 노트'}[view];
   for (const button of document.querySelectorAll('.sidebar [data-view]')) {
     if (button.dataset.view === view) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -1016,7 +1019,13 @@ function initEvents() {
       selectedSummon = null;
       return edit(next => { next.instruments[Number(d.instrumentSlot)] = d.instrument; });
     }
-    if (d.view) { setView(d.view); window.scrollTo(0,0); return; }
+    if (d.view) {
+      const from = activeView;
+      if (from === 'board' && d.view === 'patches') boardScrollBeforeNotes = window.scrollY;
+      setView(d.view);
+      window.scrollTo(0,from === 'patches' && d.view === 'board' ? boardScrollBeforeNotes : 0);
+      return;
+    }
     if (d.library) {
       setView('board');
       setTab(d.library);
