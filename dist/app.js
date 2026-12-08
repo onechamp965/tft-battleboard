@@ -7,6 +7,7 @@ const spellRoles = {APCaster:'마법 주문술사',ADCaster:'물리 주문술사
 const storageKey = 'tft-battleboard-set19-v1';
 const plansStorageKey = 'tft-battleboard-plans-set19-v1';
 const folders = {reroll:'리롤덱', value:'밸류덱'};
+const deckTypes = {ap:'AP', ad:'AD', mixed:'혼합'};
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
 const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[\s._/·-]/g, '');
 const instruments = [
@@ -103,7 +104,9 @@ function loadPlans() {
       if (!plan || typeof plan.id !== 'string' || ids.has(plan.id)) continue;
       try {
         plans.push({id:plan.id,name:String(plan.name || '전장').slice(0,35),
-          folder:Object.hasOwn(folders,plan.folder) ? plan.folder : 'reroll',board:sanitize(plan.board)});
+          folder:Object.hasOwn(folders,plan.folder) ? plan.folder : 'reroll',
+          type:Object.hasOwn(deckTypes,plan.type) ? plan.type : '',
+          board:sanitize(plan.board)});
         ids.add(plan.id);
       } catch { /* Other saved plans are still usable. */ }
     }
@@ -318,14 +321,28 @@ function renderPlans() {
   const plan = currentPlan();
   $('#board-heading').textContent = plan.name;
   $('#board-heading').title = plan.name;
+  const badge = $('#board-deck-type');
+  badge.textContent = deckTypes[plan.type] || '';
+  badge.dataset.deckType = plan.type || '';
+  badge.hidden = !badge.textContent;
+  const scroll = new Map([...document.querySelectorAll('.plan-tabs')].map(list => [list.closest('[data-folder]').dataset.folder,list.scrollTop]));
   $('#plans').innerHTML = Object.entries(folders).map(([id,name]) => {
     const entries = plans.filter(entry => entry.folder === id);
-    const tabs = entries.map(entry => `<button class="plan-tab" data-plan-id="${escape(entry.id)}" ${entry.id === activePlanId ? 'aria-current="true"' : ''} title="${escape(entry.name)}">${escape(entry.name)}</button>`).join('');
+    const tabs = entries.map(entry => {
+      const id = escape(entry.id);
+      const name = escape(entry.name);
+      const tag = deckTypes[entry.type];
+      return `<div class="plan-row" data-plan-row="${id}" draggable="true">
+        <button class="plan-tab" data-plan-id="${id}" ${entry.id === activePlanId ? 'aria-current="true"' : ''} title="${name}"><span class="plan-name">${name}</span>${tag ? `<span class="deck-type" data-deck-type="${entry.type}">${tag}</span>` : ''}</button>
+        <button class="plan-more" type="button" data-action="plan-menu" data-target-plan="${id}" aria-label="${name} 탭 관리" title="탭 관리">⋯</button>
+      </div>`;
+    }).join('');
     return `<details class="plan-folder" data-folder="${id}" ${folderOpen.has(id) ? 'open' : ''}>
       <summary><span>${name}</span><span class="folder-count">${entries.length}</span></summary>
       <div class="plan-tabs" role="group" aria-label="${name} 전장 탭">${tabs || '<span class="empty-folder">저장된 전장 없음</span>'}</div>
     </details>`;
-  }).join('') + '<button class="plan-settings" data-action="edit-plan">이름 · 폴더 변경</button>';
+  }).join('');
+  for (const list of document.querySelectorAll('.plan-tabs')) list.scrollTop = scroll.get(list.closest('[data-folder]').dataset.folder) || 0;
 }
 
 function planDialog(plan) {
@@ -334,9 +351,11 @@ function planDialog(plan) {
   const name = plan?.name || `전장 ${number}`;
   const folder = plan?.folder || currentPlan().folder;
   const options = Object.entries(folders).map(([id,label]) => `<option value="${id}" ${id === folder ? 'selected' : ''}>${label}</option>`).join('');
-  showDialog(plan ? '전장 이름 및 폴더 변경' : '새 전장 만들기',`<form data-plan-form="${plan ? 'edit' : 'new'}">
+  const types = Object.entries(deckTypes).map(([id,label]) => `<option value="${id}" ${id === plan?.type ? 'selected' : ''}>${label}</option>`).join('');
+  showDialog(plan ? '전장 정보 변경' : '새 전장 만들기',`<form data-plan-form data-target-plan="${escape(plan?.id || '')}">
     <label>전장 이름<input name="name" value="${escape(name)}" maxlength="35" required></label>
     <label>폴더 <select name="folder">${options}</select></label>
+    <label>덱 유형 <select name="type"><option value="">미지정</option>${types}</select></label>
     <div class="dialog-actions"><button type="button" data-action="close">취소</button><button class="primary" type="submit">${plan ? '저장' : '만들기'}</button></div>
   </form>`);
 }
@@ -345,17 +364,99 @@ function savePlan(form) {
   const fields = new FormData(form);
   const name = String(fields.get('name') || '').trim();
   const folder = fields.get('folder');
+  const type = Object.hasOwn(deckTypes,fields.get('type')) ? fields.get('type') : '';
   if (!name || !Object.hasOwn(folders,folder)) return toast('전장 이름과 폴더를 선택하세요.');
   dialog.close();
-  if (form.dataset.planForm === 'edit') {
-    Object.assign(currentPlan(),{name,folder});
+  if (form.dataset.targetPlan) {
+    const plan = plans.find(entry => entry.id === form.dataset.targetPlan);
+    if (!plan) return;
+    Object.assign(plan,{name,folder,type});
     folderOpen.add(folder);
     persist();
     return renderPlans();
   }
-  const plan = {id:crypto.randomUUID(),name,folder,board:emptyState()};
+  const plan = {id:crypto.randomUUID(),name,folder,type,board:emptyState()};
   plans.push(plan);
   activatePlan(plan);
+}
+
+function planMenu(plan) {
+  const target = `data-target-plan="${escape(plan.id)}"`;
+  const entries = plans.filter(entry => entry.folder === plan.folder);
+  const index = entries.indexOf(plan);
+  showDialog(plan.name,`<div class="plan-menu">
+    <button data-action="edit-plan" ${target}>이름 · 폴더 · 덱 유형 변경</button>
+    <button data-action="duplicate-plan" ${target}>전장 복제</button>
+    <button data-action="plan-up" ${target} ${index === 0 ? 'disabled' : ''}>위로 이동</button>
+    <button data-action="plan-down" ${target} ${index === entries.length-1 ? 'disabled' : ''}>아래로 이동</button>
+    <button class="danger" data-action="delete-plan" ${target}>전장 삭제</button>
+  </div>`);
+}
+
+function duplicatePlan(plan) {
+  let number = 1;
+  let name;
+  do {
+    const suffix = number === 1 ? ' 복제본' : ` 복제본 ${number}`;
+    name = plan.name.slice(0,35-suffix.length) + suffix;
+    number++;
+  } while (plans.some(entry => entry.name === name && entry.folder === plan.folder));
+  const duplicate = {...plan,id:crypto.randomUUID(),name,board:structuredClone(plan.board)};
+  plans.splice(plans.indexOf(plan)+1,0,duplicate);
+  activatePlan(duplicate);
+  toast('전장을 복제했습니다.');
+}
+
+function deletePlan(plan) {
+  const folder = plans.filter(entry => entry.folder === plan.folder);
+  const index = folder.indexOf(plan);
+  plans.splice(plans.indexOf(plan),1);
+  histories.delete(plan.id);
+  if (plan.id !== activePlanId) {
+    persist();
+    renderPlans();
+  } else {
+    const next = folder[index+1] || folder[index-1] || plans[0] ||
+      {id:crypto.randomUUID(),name:'전장 1',folder:plan.folder,type:'',board:emptyState()};
+    if (!plans.length) plans.push(next);
+    activePlanId = null;
+    activatePlan(next);
+  }
+  toast('전장을 삭제했습니다.');
+}
+
+function reorderPlan(source, target, after) {
+  if (!source || !target || source === target || source.folder !== target.folder) return;
+  plans.splice(plans.indexOf(source),1);
+  plans.splice(plans.indexOf(target)+Number(after),0,source);
+  persist();
+  renderPlans();
+  for (const button of document.querySelectorAll('[data-plan-id]')) {
+    if (button.dataset.planId === source.id) {
+      button.focus({preventScroll:true});
+      button.scrollIntoView({block:'nearest'});
+      break;
+    }
+  }
+}
+
+function movePlanWithinFolder(plan, offset) {
+  const entries = plans.filter(entry => entry.folder === plan.folder);
+  const target = entries[entries.indexOf(plan)+offset];
+  if (target) reorderPlan(plan,target,offset > 0);
+}
+
+function planDropTarget(event) {
+  const row = event.target.closest('[data-plan-row]');
+  if (!row || row.dataset.planRow === dragging.id || row.closest('[data-folder]').dataset.folder !== dragging.folder) return null;
+  const bounds = row.getBoundingClientRect();
+  return {row,after:event.clientY > bounds.top + bounds.height / 2};
+}
+
+function clearPlanDrop() {
+  for (const row of document.querySelectorAll('.plan-drop-before,.plan-drop-after')) {
+    row.classList.remove('plan-drop-before','plan-drop-after');
+  }
 }
 
 function renderBoard() {
@@ -776,7 +877,42 @@ function loadSmeechExample() {
 
 const actions = {
   'new-plan'() { if (state) planDialog(); },
-  'edit-plan'() { if (state) planDialog(currentPlan()); },
+  'plan-menu'(button) {
+    const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
+    if (plan) planMenu(plan);
+  },
+  'edit-plan'(button) {
+    const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
+    if (!plan) return;
+    dialog.close();
+    planDialog(plan);
+  },
+  'duplicate-plan'(button) {
+    const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
+    dialog.close();
+    if (plan) duplicatePlan(plan);
+  },
+  'plan-up'(button) {
+    const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
+    dialog.close();
+    if (plan) movePlanWithinFolder(plan,-1);
+  },
+  'plan-down'(button) {
+    const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
+    dialog.close();
+    if (plan) movePlanWithinFolder(plan,1);
+  },
+  'delete-plan'(button) {
+    const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
+    if (!plan) return;
+    dialog.close();
+    showDialog('전장 삭제',`<p>‘${escape(plan.name)}’ 전장과 저장된 배치를 삭제할까요?</p><div class="dialog-actions"><button data-action="close">취소</button><button class="danger" data-action="confirm-plan-delete" data-target-plan="${escape(plan.id)}">삭제</button></div>`);
+  },
+  'confirm-plan-delete'(button) {
+    const plan = plans.find(entry => entry.id === button.dataset.targetPlan);
+    dialog.close();
+    if (plan) deletePlan(plan);
+  },
   'clear-trait'() { focusedTrait = null; renderBoard(); renderInspector(); },
   'focus-detail'() {
     const trait = traitSummary().find(entry => entry.id === focusedTrait);
@@ -986,6 +1122,13 @@ function initEvents() {
     const target = event.target.closest('[draggable="true"]');
     if (!target) return;
     const d = target.dataset;
+    if (d.planRow) {
+      dragging = {type:'plan',id:d.planRow,folder:target.closest('[data-folder]').dataset.folder};
+      target.classList.add('plan-dragging');
+      event.dataTransfer.setData('text/plain',d.planRow);
+      event.dataTransfer.effectAllowed = 'move';
+      return;
+    }
     const hex = target.closest('[data-hex]');
     if (d.summon) {
       dragging = {type:'summon',id:d.summon};
@@ -1005,6 +1148,16 @@ function initEvents() {
     event.dataTransfer.effectAllowed = 'copyMove';
   });
   document.addEventListener('dragover', event => {
+    if (dragging?.type === 'plan') {
+      const drop = planDropTarget(event);
+      clearPlanDrop();
+      if (drop) {
+        event.preventDefault();
+        drop.row.classList.add(drop.after ? 'plan-drop-after' : 'plan-drop-before');
+        event.dataTransfer.dropEffect = 'move';
+      }
+      return;
+    }
     const target = event.target.closest('[data-hex],[data-drop]');
     if (!dragging || !target || !accepts(target)) return;
     event.preventDefault();
@@ -1012,11 +1165,25 @@ function initEvents() {
     event.dataTransfer.dropEffect = ['unit','equipment','summon'].includes(dragging.type) ? 'move' : 'copy';
   });
   document.addEventListener('dragleave', event => {
+    if (dragging?.type === 'plan') {
+      const row = event.target.closest('[data-plan-row]');
+      if (row && !row.contains(event.relatedTarget)) clearPlanDrop();
+      return;
+    }
     const target = event.target.closest('[data-hex],[data-drop]');
     if (target && !target.contains(event.relatedTarget)) target.classList.remove('is-target');
   });
   document.addEventListener('dragend', endDrag);
   document.addEventListener('drop', event => {
+    if (dragging?.type === 'plan') {
+      const drop = planDropTarget(event);
+      const id = dragging.id;
+      endDrag();
+      if (!drop) return;
+      event.preventDefault();
+      reorderPlan(plans.find(plan => plan.id === id),plans.find(plan => plan.id === drop.row.dataset.planRow),drop.after);
+      return;
+    }
     const target = event.target.closest('[data-hex],[data-drop]');
     if (!dragging || !target || !accepts(target)) return;
     event.preventDefault();
@@ -1050,7 +1217,11 @@ function markRecommendations() {
 }
 
 function endDrag() {
+  const wasPlan = dragging?.type === 'plan';
   dragging = null;
+  clearPlanDrop();
+  $('.plan-dragging')?.classList.remove('plan-dragging');
+  if (wasPlan) return;
   document.querySelectorAll('.is-target').forEach(target => target.classList.remove('is-target'));
   renderBoard();
 }
