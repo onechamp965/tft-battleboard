@@ -15,17 +15,32 @@
       <div class="header-right"><span class="season">세트 19 <i></i> 19.1</span><button class="icon-button" data-action="help" aria-label="사용 방법" title="사용 방법">?</button></div>
     </div>
   </header>
+  <div class="app-shell">
+  <nav class="sidebar" aria-label="작업 탭">
+    <div class="sidebar-group">
+      <span class="sidebar-title">조합 설계</span>
+      <button data-view="board" aria-current="page"><span aria-hidden="true">⬡</span> 전장 배치</button>
+      <button data-view="unlocks"><span aria-hidden="true">◇</span> 스미치 해금</button>
+    </div>
+    <div class="sidebar-group sidebar-library">
+      <span class="sidebar-title">라이브러리</span>
+      <button data-library="champions" aria-current="true"><span aria-hidden="true">♟</span> 챔피언</button>
+      <button data-library="items"><span aria-hidden="true">◈</span> 아이템</button>
+      <button data-library="augments"><span aria-hidden="true">✧</span> 증강체</button>
+    </div>
+  </nav>
   <main>
     <section class="page-heading">
-      <div><div class="eyebrow">전략적 팀 전투</div><h1>조합 배치툴</h1><p>챔피언을 배치하고, 아이템과 증강체로 조합을 완성하세요.</p></div>
+      <div><h1 id="view-heading">전장 배치</h1></div>
       <div class="page-actions">
         <button data-action="import">불러오기</button><button data-action="export">PNG 저장</button><button class="primary" data-action="share">조합 공유</button>
       </div>
     </section>
+    <div id="board-view">
     <section class="workspace" aria-label="조합 작업 공간">
       <section class="field-panel" aria-labelledby="board-heading">
         <div class="field-toolbar">
-          <div class="field-title"><h2 id="board-heading">전장</h2><span id="unit-count" class="count-pip"></span></div>
+          <div class="field-title"><h2 id="board-heading">전장</h2><span id="unit-count" class="count-pip"></span><label class="level-label">레벨 <select data-level aria-label="플레이어 레벨"></select></label></div>
           <div class="field-actions">
             <button data-action="demo">예시 조합</button>
             <button data-action="guide" aria-pressed="false">추천 위치</button>
@@ -40,6 +55,7 @@
           <div class="field-label rear"><span>후방</span></div>
         </div>
         <div id="board-controls" class="board-controls"></div>
+        <div id="summon-tray" class="summon-tray" hidden></div>
       </section>
       <aside class="inspector" aria-label="조합 정보">
         <section class="inspector-section" id="traits-panel">
@@ -56,6 +72,7 @@
         </section>
       </aside>
     </section>
+    <button id="unlock-shortcut" class="unlock-shortcut" data-view="unlocks"></button>
     <section class="library" aria-label="라이브러리">
       <div class="library-top">
         <div class="library-tabs" role="group" aria-label="목록 선택">
@@ -66,8 +83,11 @@
       <div class="library-filters"><div id="filters" class="filters" role="group" aria-label="목록 필터"></div><output id="library-count"></output></div>
       <div id="catalog" class="catalog"></div>
     </section>
+    </div>
+    <section id="unlock-view" class="unlock-view" aria-label="스미치 해금 가이드" hidden></section>
     <footer>게임 데이터 및 이미지 © Riot Games <span>·</span> 비공식 팬 도구 <span>·</span> <a href="https://developer.riotgames.com/docs/tft" target="_blank" rel="noopener">Data Dragon</a> <span>·</span> <a href="https://op.gg/ko/tft/tools/team-builder" target="_blank" rel="noopener">데이터 참고</a></footer>
   </main>
+  </div>
   <div id="tooltip" class="tooltip" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-button" data-action="close" aria-label="닫기">×</button></div><div id="dialog-body"></div></dialog>
