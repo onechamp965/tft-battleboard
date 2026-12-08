@@ -306,9 +306,13 @@ function renderInspector() {
   const list = $('#traits');
   const scroll = list.scrollTop;
   list.innerHTML = traits.length ? traits.map(({id,count,trait,tier}) => {
-    const levels = trait.breakpoints.map(level => level.min).join(' / ');
+    const levels = trait.breakpoints.map(level => `<span${level === tier ? ' class="trait-step-current"' : ''}>${level.min}</span>`).join('<span class="trait-step-divider"> / </span>');
+    const status = tier ? '활성' : '미활성';
     return `<button class="trait ${tier ? 'active' : ''}" ${attr('traits',id,count)} style="--tier:${traitColors[tier?.style] || '#b4c0ba'}">
-      <span class="trait-icon">${image(trait.icon)}</span><strong>${escape(trait.name)}</strong><small><b>${count}</b>${levels ? ` · ${levels}` : ''}</small></button>`;
+      <span class="trait-icon">${image(trait.icon)}</span>
+      <span class="trait-info"><strong title="${escape(trait.name)}">${escape(trait.name)}</strong>${levels ? `<small class="trait-steps">${levels}</small>` : ''}</span>
+      <span class="trait-state"><b>${count}</b><small>${status}</small></span>
+    </button>`;
   }).join('') : '<div class="empty">보드에 챔피언을 배치하면 특성이 표시됩니다.</div>';
   list.scrollTop = scroll;
   const core = state.board.flatMap((unit,index) => unit?.core ? [{unit,index}] : []);
