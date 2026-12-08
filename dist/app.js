@@ -30,6 +30,8 @@ const dialog = $('#dialog');
 let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
 let activeTab = 'champions', activeView = 'board', selectedSummon = null;
 let boardScrollBeforeNotes = 0;
+const patchRefreshMs = 5 * 60 * 1000;
+let patchTimer, patchRequest, lastPatchCheck = 0, officialPatch;
 let focusedTrait = null, plans = [], activePlanId;
 const folderOpen = new Set(Object.keys(folders));
 const histories = new Map();
@@ -587,6 +589,60 @@ function render() {
   renderUnlock();
 }
 
+function renderPatchSummary(data) {
+  const latest = data.updates[0];
+  const isCurated = data.version === '19.1' && latest.date === '2026-12-08';
+  $('#patch-curated').hidden = !isCurated;
+  $('#patch-live').hidden = isCurated;
+  if (!isCurated) {
+    $('#patch-live').innerHTML = `<header class="patch-header">
+      <time datetime="${escape(latest.date)}">${escape(latest.date)}</time>
+      <h2>${escape(data.version)} 패치</h2>
+    </header>
+    <div class="patch-groups">${latest.groups.map(group => `<section><h3>${escape(group.label)} <small>${group.count}건</small></h3>
+      ${group.examples.length ? `<ul>${group.examples.map(example => `<li><strong>${escape(example.name)}</strong> ${example.metric ? `${escape(example.metric)} ` : ''}${escape(example.from)} → ${escape(example.to)}</li>`).join('')}</ul>` : ''}
+    </section>`).join('')}</div>`;
+  }
+  const original = new URL(latest.url);
+  if (original.origin !== 'https://teamfighttactics.leagueoflegends.com') throw Error('Unexpected patch source');
+  $('#patch-original-link').href = original.href;
+  $('#patch-original-link').textContent = `라이엇 사이트에서 열기 (${latest.locale === 'ko-kr' ? '한국어' : '영문'})`;
+  if ($('#patch-original').open) renderPatchOriginal();
+  $('#patch-status').textContent = isCurated ? '라이엇 최신 공지 확인됨' : '라이엇 공식 공지에서 자동 요약';
+}
+
+function renderPatchOriginal() {
+  const container = $('#patch-original-frame');
+  const url = $('#patch-original-link').href;
+  if (container.firstElementChild?.src === url) return;
+  const frame = document.createElement('iframe');
+  frame.title = '라이엇 공식 패치 노트 원문';
+  frame.sandbox = 'allow-scripts allow-same-origin allow-popups';
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = url;
+  container.replaceChildren(frame);
+}
+
+function checkPatchNotes() {
+  if (activeView !== 'patches' || document.hidden || patchRequest || Date.now() - lastPatchCheck < patchRefreshMs) return;
+  lastPatchCheck = Date.now();
+  patchRequest = fetch('./api/patch-notes', {cache:'no-store'})
+    .then(response => {
+      if (!response.ok) throw Error('Patch API unavailable');
+      return response.json();
+    })
+    .then(data => {
+      renderPatchSummary(data);
+      officialPatch = data;
+    })
+    .catch(() => {
+      $('#patch-status').textContent = officialPatch
+        ? '최신 공지 확인에 실패했습니다. 마지막으로 확인한 요약을 표시합니다.'
+        : '최신 공지 확인에 실패했습니다. 저장된 19.1 요약을 표시합니다.';
+    })
+    .finally(() => { patchRequest = null; });
+}
+
 function setView(view) {
   activeView = view;
   $('#board-view').hidden = view !== 'board';
@@ -597,6 +653,11 @@ function setView(view) {
   for (const button of document.querySelectorAll('.sidebar [data-view]')) {
     if (button.dataset.view === view) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
+  }
+  clearInterval(patchTimer);
+  if (view === 'patches') {
+    checkPatchNotes();
+    patchTimer = setInterval(checkPatchNotes,patchRefreshMs);
   }
   renderUnlock();
 }
@@ -988,6 +1049,10 @@ const actions = {
 };
 
 function initEvents() {
+  $('#patch-original').addEventListener('toggle', event => {
+    if (event.target.open) renderPatchOriginal();
+  });
+  document.addEventListener('visibilitychange', checkPatchNotes);
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;

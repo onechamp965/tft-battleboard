@@ -94,8 +94,9 @@
     </section>
     </div>
     <section id="unlock-view" class="unlock-view" aria-label="스미치 해금 가이드" hidden></section>
-    <section id="patch-view" class="patch-view" aria-labelledby="patch-heading" hidden>
-      <article class="patch-article">
+    <section id="patch-view" class="patch-view" aria-label="패치 노트" hidden>
+      <p id="patch-status" class="patch-status" role="status">라이엇 공식 공지를 확인 중입니다.</p>
+      <article id="patch-curated" class="patch-article">
         <header class="patch-header">
           <time datetime="2026-12-08">2026년 12월 8일</time>
           <h2 id="patch-heading">19.1 추가 패치</h2>
@@ -124,9 +125,14 @@
             </ul>
           </section>
         </div>
-        <a class="patch-source" href="https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/" target="_blank" rel="noopener">12월 8일 라이엇 원문 (영문)</a>
       </article>
-      <details class="patch-archive">
+      <article id="patch-live" class="patch-article" hidden></article>
+      <details id="patch-original" class="patch-archive">
+        <summary>자세히 보기 · 라이엇 원문</summary>
+        <a id="patch-original-link" class="patch-source" href="https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/" target="_blank" rel="noopener">라이엇 사이트에서 열기</a>
+        <div id="patch-original-frame"></div>
+      </details>
+      <details id="patch-history" class="patch-archive">
         <summary>19.1 출시 및 앞선 추가 패치</summary>
         <ul>
           <li><strong>세트 출시</strong> 프리즘 투어에서 해금 챔피언이 돌아왔고, 7레벨에서 8레벨까지 필요한 경험치가 56에서 60으로 올랐습니다.</li>
