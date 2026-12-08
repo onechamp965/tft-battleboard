@@ -7,7 +7,13 @@ const spellRoles = {APCaster:'마법 주문술사',ADCaster:'물리 주문술사
 const storageKey = 'tft-battleboard-set19-v1';
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
 const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[\s._/·-]/g, '');
-const emptyState = () => ({ board: Array(28).fill(null), augments: [], level:8, extras:{} });
+const instruments = [
+  {bongos:'봉고', maracas:'마라카스', rainstick:'레인스틱'},
+  {ukulele:'우쿨렐레', panflute:'팬플루트', steeldrums:'스틸 드럼'},
+];
+const defaultInstruments = ['bongos','ukulele'];
+const summonArt = name => `./assets/summons/${name}.png`;
+const emptyState = () => ({ board: Array(28).fill(null), augments: [], level:8, extras:{}, instruments:[...defaultInstruments] });
 const smeechId = 'DA_Smeech19';
 const summonTypes = {
   idol:{name:'지옥의 우상',trait:'DA_DemonVision19',row:0},
@@ -47,6 +53,7 @@ function sanitize(candidate) {
     augments:[...new Set(candidate.augments.filter(id => Object.hasOwn(data.augments,id)))],
     level:Number.isInteger(candidate.level) && candidate.level >= 1 && candidate.level <= 11 ? candidate.level : 8,
     extras:Object.fromEntries(Object.entries(candidate.extras || {}).filter(([key,slot]) => /^(idol-1|instrument-[12]|spotlight-1|clone-[1-9])$/.test(key) && Number.isInteger(slot) && slot >= 0 && slot < 28)),
+    instruments:defaultInstruments.map((fallback,index) => Object.hasOwn(instruments[index], candidate.instruments?.[index]) ? candidate.instruments[index] : fallback),
   };
 }
 
@@ -137,10 +144,14 @@ function summonLayout(comp, traits = traitSummary(comp)) {
   const rakan = comp.board.filter(unit => unit?.id === 'DA_Rakan19').sort((a,b) => b.stars - a.stars || b.items.length - a.items.length)[0];
   const sizes = {idol:Number(Boolean(active.DA_DemonVision19)),instrument:active.DA_OceanSong19 >= 5 ? 2 : Number(Boolean(active.DA_OceanSong19)),
     spotlight:Number(Boolean(active.DA_Manager19)),clone:rakan ? (rakan.stars >= 3 ? 9 : 2) : 0};
-  const pieces = Object.entries(sizes).flatMap(([type,size]) => Array.from({length:size}, (_,index) => ({
-    ...summonTypes[type],type,id:`${type}-${index+1}`, icon:type === 'clone' ? data.champions.DA_Rakan19.icon : data.traits[summonTypes[type].trait].icon,
-    items:type === 'clone' ? rakan.items.filter(id => ['core','radiant','emblem'].includes(data.items[id].category)) : [],
-  })));
+  const pieces = Object.entries(sizes).flatMap(([type,size]) => Array.from({length:size}, (_,index) => {
+    const template = summonTypes[type];
+    const instrument = type === 'instrument' ? comp.instruments[index] : null;
+    const portrait = {idol:summonArt('infernal-idol'),clone:data.champions.DA_Rakan19.icon}[type];
+    return {...template,type,id:`${type}-${index+1}`,name:instrument ? instruments[index][instrument] : template.name,
+      icon:instrument ? summonArt(instrument) : portrait || data.traits[template.trait].icon,
+      items:type === 'clone' ? rakan.items.filter(id => ['core','radiant','emblem'].includes(data.items[id].category)) : []};
+  }));
   const occupied = new Set(comp.board.flatMap((unit,index) => unit ? [index] : []));
   for (const piece of pieces) {
     const preferred = comp.extras[piece.id];
@@ -158,6 +169,20 @@ function summonLayout(comp, traits = traitSummary(comp)) {
     if (!piece.overlay && piece.slot !== null) occupied.add(piece.slot);
   }
   return pieces;
+}
+
+function beachCoverage(pieces) {
+  const covered = new Set();
+  for (const piece of pieces) {
+    if (piece.type !== 'instrument' || piece.slot === null) continue;
+    const row = Math.floor(piece.slot / 7), col = piece.slot % 7;
+    const offset = row % 2;
+    const neighbors = [[row,col-1],[row,col+1],[row-1,col+offset-1],[row-1,col+offset],[row+1,col+offset-1],[row+1,col+offset]];
+    for (const [r,c] of neighbors) {
+      if (r >= 0 && r < 4 && c >= 0 && c < 7) covered.add(r*7+c);
+    }
+  }
+  return covered;
 }
 
 function moveSummon(id, slot) {
@@ -227,12 +252,13 @@ function renderBoard() {
   const rowHint = guide && chosen ? coach(chosen) : null;
   const traits = traitSummary();
   const pieces = summonLayout(state, traits);
+  const beach = beachCoverage(pieces);
   const inSlot = new Map(pieces.filter(piece => !piece.overlay && piece.slot !== null).map(piece => [piece.slot,piece]));
   const spotlight = pieces.find(piece => piece.overlay);
   const tray = $('#summon-tray');
   const combatSummons = traits.find(({id,tier}) => id === 'DA_Pentakill19' && tier);
   tray.hidden = !pieces.length && !combatSummons;
-  tray.innerHTML = `<strong>추가 기물 <small>${pieces.length}</small></strong><div>${pieces.map(piece => `<button data-summon="${piece.id}" draggable="true" aria-pressed="${selectedSummon === piece.id}">${image(piece.icon)}${piece.name}${piece.slot === null ? ' · 배치 대기' : ''}</button>`).join('')}</div>${combatSummons ? `<small>펜타킬 ${combatSummons.count >= 7 ? '강철의 여인과 망령은 전투 중 소환됩니다.' : '망령은 전투 중 소환됩니다.'}</small>` : ''}`;
+  tray.innerHTML = `<strong>추가 기물 <small>${pieces.length}</small></strong><div>${pieces.map(piece => `<span class="summon-entry"><button data-summon="${piece.id}" draggable="true" aria-pressed="${selectedSummon === piece.id}">${image(piece.icon)}${piece.name}${piece.slot === null ? ' · 배치 대기' : ''}</button>${piece.type === 'instrument' ? instrumentPicker(piece) : ''}</span>`).join('')}</div>${pieces.some(piece => piece.type === 'instrument') ? '<small class="range-key">비치 팝 강화 칸</small>' : ''}${combatSummons ? `<small>펜타킬 ${combatSummons.count >= 7 ? '강철의 여인과 망령은 전투 중 소환됩니다.' : '망령은 전투 중 소환됩니다.'}</small>` : ''}`;
   $('.field-title [data-level]').innerHTML = levelOptions();
   $('#board').innerHTML = Array.from({length:4}, (_,row) => {
     const tiles = Array.from({length:7}, (_,column) => {
@@ -242,13 +268,13 @@ function renderBoard() {
       const piece = inSlot.get(index);
       const spot = spotlight?.slot === index;
       const recommended = rowHint !== null && !unit && !piece && (rowHint === 0 ? row === 0 : row >= 2);
-      const label = champ ? `${row+1}행 ${column+1}열 ${champ.name} ${unit.stars}성` : `${row+1}행 ${column+1}열 빈 칸`;
+      const label = `${row+1}행 ${column+1}열 ${champ ? `${champ.name} ${unit.stars}성` : piece?.name || '빈 칸'}${beach.has(index) ? ' · 비치 팝 강화 칸' : ''}`;
       const equipment = unit ? unit.items.map((id,slot) => miniItem(id,`data-item-slot="${slot}" data-cell="${index}" draggable="true"`)).join('') : piece?.items.map(id => miniItem(id)).join('');
-      return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
-        <button class="hex-hit" aria-label="${escape(piece ? `${row+1}행 ${column+1}열 ${piece.name}` : label)}" ${champ ? `draggable="true" ${attr('champions',unit.id,unit.stars)}` : piece ? `data-summon="${piece.id}" draggable="true" ${attr('traits',piece.trait)}` : ''}>
+      return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''} ${beach.has(index) ? 'beach-range' : ''}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
+        <button class="hex-hit" aria-label="${escape(label)}" ${champ ? `draggable="true" ${attr('champions',unit.id,unit.stars)}` : piece ? `data-summon="${piece.id}" draggable="true" ${attr('traits',piece.trait)}` : ''}>
           <span class="hex-face">${champ ? image(champ.icon) : piece ? image(piece.icon) : ''}</span>
           ${champ ? `<span class="stars" aria-hidden="true">${'★'.repeat(unit.stars)}</span><span class="hex-name">${escape(champ.name)}</span>` : piece ? `<span class="hex-name">${piece.name}</span>` : recommended ? '<span class="placement-score">추천</span>' : ''}
-        </button>${equipment ? `<div class="hex-items">${equipment}</div>` : ''}${spot ? '<button class="spotlight" data-summon="spotlight-1" aria-label="스포트라이트 이동" draggable="true">✦</button>' : ''}
+        </button>${piece?.type === 'instrument' ? instrumentPicker(piece) : ''}${equipment ? `<div class="hex-items">${equipment}</div>` : ''}${spot ? '<button class="spotlight" data-summon="spotlight-1" aria-label="스포트라이트 이동" draggable="true">✦</button>' : ''}
       </div>`;
     }).join('');
     return `<div class="board-row">${tiles}</div>`;
@@ -266,6 +292,11 @@ function renderBoard() {
   $('[data-action="undo"]').disabled = !undo.length;
   $('[data-action="redo"]').disabled = !redo.length;
   $('[data-action="guide"]').setAttribute('aria-pressed', guide);
+}
+
+function instrumentPicker(piece) {
+  const slot = piece.id === 'instrument-1' ? 0 : 1;
+  return `<button class="instrument-picker" data-instrument-picker="${slot}" aria-label="${piece.name} 악기 바꾸기" title="악기 바꾸기">⌄</button>`;
 }
 
 function renderInspector() {
@@ -495,6 +526,7 @@ async function exportPng() {
     });
     const units = snapshot.board.filter(Boolean);
     const pieces = summonLayout(snapshot);
+    const beach = beachCoverage(pieces);
     const paths = [...new Set([
       ...units.flatMap(unit => [data.champions[unit.id].icon,...unit.items.map(id => data.items[id].icon)]),
       ...snapshot.augments.map(id => data.augments[id].icon),
@@ -504,22 +536,22 @@ async function exportPng() {
     const label = (value,x,y,size,color = '#f2f2e8',align = 'left') => {
       ctx.font = `700 ${size}px sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value,x,y);
     };
-    ctx.fillStyle = '#101715'; ctx.fillRect(0,0,1440,830);
+    ctx.fillStyle = '#111723'; ctx.fillRect(0,0,1440,830);
     label('전장 설계소',54,72,46);
-    label(`TFT 세트 19  ·  ${units.length}명`,57,109,24,'#c8ed9c');
-    ctx.fillStyle = '#263e35'; ctx.fillRect(48,134,1020,616);
+    label(`TFT 세트 19  ·  ${units.length}명`,57,109,24,'#ffc878');
+    ctx.fillStyle = '#1d2b41'; ctx.fillRect(48,134,1020,616);
     label('특성',1100,166,28);
-    traitSummary(snapshot).slice(0,12).forEach((row,index) => label(`${row.count}  ${row.trait.name}`,1100,204+index*32,20,row.tier ? '#c8ed9c' : '#a3b2ac'));
+    traitSummary(snapshot).slice(0,12).forEach((row,index) => label(`${row.count}  ${row.trait.name}`,1100,204+index*32,20,row.tier ? '#ffc878' : '#aebcce'));
     snapshot.board.forEach((unit,index) => {
       const piece = pieces.find(entry => !entry.overlay && entry.slot === index);
       const spotlight = pieces.some(entry => entry.overlay && entry.slot === index);
       const row = Math.floor(index/7);
       const x = 69 + index%7*130 + (row%2)*65;
       const y = 161 + row*142;
-      const points = [[29,0],[96,0],[124,62],[96,124],[29,124],[0,62]];
+      const points = [[62,0],[117,30],[117,99],[62,130],[7,99],[7,30]];
       ctx.save();
       ctx.beginPath(); points.forEach(([dx,dy],i) => i ? ctx.lineTo(x+dx,y+dy) : ctx.moveTo(x+dx,y+dy)); ctx.closePath();
-      ctx.fillStyle = '#21332b'; ctx.fill();
+      ctx.fillStyle = beach.has(index) ? '#254b76' : '#24344c'; ctx.fill();
       if (unit) {
         const champ = data.champions[unit.id];
         const sprite = sprites.get(champ.icon);
@@ -534,10 +566,20 @@ async function exportPng() {
       }
       if (piece) {
         const sprite = sprites.get(piece.icon);
-        if (sprite) ctx.drawImage(sprite,x+35,y+23,54,54);
-        label(piece.name,x+62,y+91,14,'#d3e8ff','center');
+        ctx.save(); ctx.clip();
+        if (sprite && piece.type === 'instrument') {
+          const height = 91 * sprite.naturalHeight / sprite.naturalWidth;
+          ctx.drawImage(sprite,x+16,y+50-height/2,91,height);
+        } else if (sprite) {
+          ctx.drawImage(sprite,x,y,124,130);
+        }
+        const gradient = ctx.createLinearGradient(0,y+53,0,y+106);
+        gradient.addColorStop(0,'transparent'); gradient.addColorStop(1,'#111824e8');
+        ctx.fillStyle = gradient; ctx.fillRect(x,y+53,124,77);
+        label(piece.name,x+62,y+91,14,'#f3f7ff','center');
+        ctx.restore();
       }
-      ctx.strokeStyle = spotlight ? '#ffcf75' : unit ? palette[data.champions[unit.id].cost] : piece ? '#8cbbf2' : '#597267';
+      ctx.strokeStyle = spotlight ? '#ffcf75' : unit ? palette[data.champions[unit.id].cost] : piece ? '#8cbbf2' : beach.has(index) ? '#66adfe' : '#4f6581';
       ctx.lineWidth = unit || piece || spotlight ? 3 : 1; ctx.stroke(); ctx.restore();
       const equipped = unit?.items || piece?.items || [];
       equipped.forEach((id,slot) => {
@@ -672,6 +714,16 @@ function initEvents() {
     hideTip();
     if (d.action && Object.hasOwn(actions,d.action)) return actions[d.action](button);
     if (!state) return;
+    if (d.instrumentPicker !== undefined) {
+      const index = Number(d.instrumentPicker);
+      const buttons = Object.entries(instruments[index]).map(([key,name]) => `<button data-instrument-slot="${index}" data-instrument="${key}" aria-pressed="${state.instruments[index] === key}">${image(summonArt(key))}<span>${name}</span></button>`).join('');
+      return showDialog(`비치 팝 ${index ? '두 번째' : '첫 번째'} 악기`,`<div class="instrument-options">${buttons}</div>`);
+    }
+    if (d.instrument) {
+      dialog.close();
+      selectedSummon = null;
+      return edit(next => { next.instruments[Number(d.instrumentSlot)] = d.instrument; });
+    }
     if (d.view) { setView(d.view); window.scrollTo(0,0); return; }
     if (d.library) {
       setView('board');
