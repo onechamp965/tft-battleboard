@@ -38,6 +38,12 @@
     </section>
     <div id="board-view">
     <section class="workspace" aria-label="조합 작업 공간">
+      <aside class="traits-panel" id="traits-panel" aria-labelledby="traits-heading">
+        <div class="inspector-section">
+          <div class="section-heading"><h2 id="traits-heading">특성</h2><span id="trait-count"></span></div>
+          <div id="traits" class="traits-list"></div>
+        </div>
+      </aside>
       <section class="field-panel" aria-labelledby="board-heading">
         <div class="field-toolbar">
           <div class="field-title"><h2 id="board-heading">전장</h2><span id="unit-count" class="count-pip"></span><label class="level-label">레벨 <select data-level aria-label="플레이어 레벨"></select></label></div>
@@ -58,10 +64,6 @@
         <div id="summon-tray" class="summon-tray" hidden></div>
       </section>
       <aside class="inspector" aria-label="조합 정보">
-        <section class="inspector-section" id="traits-panel">
-          <div class="section-heading"><h2>특성</h2><span id="trait-count"></span></div>
-          <div id="traits" class="traits-list"></div>
-        </section>
         <section class="inspector-section" id="core-panel" data-drop="core">
           <div class="section-heading"><h2>핵심 챔피언</h2><span id="core-count"></span></div>
           <div id="core"></div>

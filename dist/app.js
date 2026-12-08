@@ -267,10 +267,11 @@ function renderBoard() {
       const champ = unit && data.champions[unit.id];
       const piece = inSlot.get(index);
       const spot = spotlight?.slot === index;
+      const inBeachRange = beach.has(index);
       const recommended = rowHint !== null && !unit && !piece && (rowHint === 0 ? row === 0 : row >= 2);
-      const label = `${row+1}행 ${column+1}열 ${champ ? `${champ.name} ${unit.stars}성` : piece?.name || '빈 칸'}${beach.has(index) ? ' · 비치 팝 강화 칸' : ''}`;
+      const label = `${row+1}행 ${column+1}열 ${champ ? `${champ.name} ${unit.stars}성` : piece?.name || '빈 칸'}${inBeachRange ? ' · 비치 팝 강화 칸' : ''}`;
       const equipment = unit ? unit.items.map((id,slot) => miniItem(id,`data-item-slot="${slot}" data-cell="${index}" draggable="true"`)).join('') : piece?.items.map(id => miniItem(id)).join('');
-      return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''} ${beach.has(index) ? 'beach-range' : ''}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
+      return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''} ${inBeachRange ? 'beach-range' : ''} ${champ && inBeachRange ? 'beach-buffed' : ''}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
         <button class="hex-hit" aria-label="${escape(label)}" ${champ ? `draggable="true" ${attr('champions',unit.id,unit.stars)}` : piece ? `data-summon="${piece.id}" draggable="true" ${attr('traits',piece.trait)}` : ''}>
           <span class="hex-face">${champ ? image(champ.icon) : piece ? image(piece.icon) : ''}</span>
           ${champ ? `<span class="stars" aria-hidden="true">${'★'.repeat(unit.stars)}</span><span class="hex-name">${escape(champ.name)}</span>` : piece ? `<span class="hex-name">${piece.name}</span>` : recommended ? '<span class="placement-score">추천</span>' : ''}
@@ -545,13 +546,14 @@ async function exportPng() {
     snapshot.board.forEach((unit,index) => {
       const piece = pieces.find(entry => !entry.overlay && entry.slot === index);
       const spotlight = pieces.some(entry => entry.overlay && entry.slot === index);
+      const inBeachRange = beach.has(index);
       const row = Math.floor(index/7);
       const x = 69 + index%7*130 + (row%2)*65;
       const y = 161 + row*142;
       const points = [[62,0],[117,30],[117,99],[62,130],[7,99],[7,30]];
       ctx.save();
       ctx.beginPath(); points.forEach(([dx,dy],i) => i ? ctx.lineTo(x+dx,y+dy) : ctx.moveTo(x+dx,y+dy)); ctx.closePath();
-      ctx.fillStyle = beach.has(index) ? '#254b76' : '#24344c'; ctx.fill();
+      ctx.fillStyle = inBeachRange ? '#254b76' : '#24344c'; ctx.fill();
       if (unit) {
         const champ = data.champions[unit.id];
         const sprite = sprites.get(champ.icon);
@@ -579,8 +581,15 @@ async function exportPng() {
         label(piece.name,x+62,y+91,14,'#f3f7ff','center');
         ctx.restore();
       }
-      ctx.strokeStyle = spotlight ? '#ffcf75' : unit ? palette[data.champions[unit.id].cost] : piece ? '#8cbbf2' : beach.has(index) ? '#66adfe' : '#4f6581';
-      ctx.lineWidth = unit || piece || spotlight ? 3 : 1; ctx.stroke(); ctx.restore();
+      if (unit && inBeachRange) {
+        ctx.strokeStyle = '#56aaff';
+        ctx.lineWidth = 9;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = spotlight ? '#ffcf75' : unit ? palette[data.champions[unit.id].cost] : piece ? '#8cbbf2' : inBeachRange ? '#66adfe' : '#4f6581';
+      ctx.lineWidth = unit || piece || spotlight ? 3 : 1;
+      ctx.stroke();
+      ctx.restore();
       const equipped = unit?.items || piece?.items || [];
       equipped.forEach((id,slot) => {
         const sprite = sprites.get(data.items[id].icon);
