@@ -284,10 +284,11 @@ select{color:var(--ink);font:inherit;background:#222c3d;border:1px solid #45536a
 .plan-drop-before>.plan-tab{box-shadow:inset 0 3px var(--accent)}
 .plan-drop-after>.plan-tab{box-shadow:inset 0 -3px var(--accent)}
 .empty-folder{padding:3px 6px;font-size:11px;color:var(--muted)}
-.deck-type{flex:none;display:inline-flex;align-items:center;border-radius:4px;padding:1px 4px;font-size:10px;font-weight:800;line-height:1.4}
-.deck-type[data-deck-type=ap]{background:#3d315a;color:#dfc6ff}
-.deck-type[data-deck-type=ad]{background:#51391f;color:#ffd29c}
-.deck-type[data-deck-type=mixed]{background:#264745;color:#a6ece1}
+.deck-type{flex:none;display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+.deck-type svg{width:16px;height:16px;fill:currentColor}
+.deck-type [data-deck-icon=ap]{color:#a18bff}
+.deck-type [data-deck-icon=ad]{color:#ffa04f}
+#board-deck-type .deck-type svg{width:19px;height:19px}
 .plan-menu{display:grid;gap:6px}
 .plan-menu button{text-align:left;white-space:normal}
 button.danger{color:#ffb6bd;border-color:#7b4350;background:#3c2433}

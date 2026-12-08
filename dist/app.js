@@ -317,23 +317,30 @@ function miniItem(id, markup = '') {
   return `<button class="mini-item" type="button" aria-label="${escape(item.name)}" ${attr('items',id)} ${markup}>${image(item.icon)}</button>`;
 }
 
+function deckTypeBadge(type) {
+  const label = deckTypes[type];
+  if (!label) return '';
+  const axe = '<svg data-deck-icon="ad" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16.5 14.4 3.1a1.55 1.55 0 0 1 2.3 2.1L2 21zm5 4.7c2.5-1.7 3.3-4.2 2.4-6.7l5.7-6.2c2.8 1.6 5.5.6 6.8-2.5.5 6.2-1.6 11-5.8 13.8A12.5 12.5 0 0 1 7 21.2z"/></svg>';
+  const comet = '<svg data-deck-icon="ap" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.7 4.7a6.2 6.2 0 0 1 8.8 8.7l-8.3 8.1-.4-3.7L2 23l5.7-11.1-4-.1z"/></svg>';
+  const icons = type === 'mixed' ? axe + comet : type === 'ad' ? axe : comet;
+  return `<span class="deck-type" role="img" aria-label="${label}" title="${label}">${icons}</span>`;
+}
+
 function renderPlans() {
   const plan = currentPlan();
   $('#board-heading').textContent = plan.name;
   $('#board-heading').title = plan.name;
   const badge = $('#board-deck-type');
-  badge.textContent = deckTypes[plan.type] || '';
-  badge.dataset.deckType = plan.type || '';
-  badge.hidden = !badge.textContent;
+  badge.innerHTML = deckTypeBadge(plan.type);
+  badge.hidden = !badge.firstElementChild;
   const scroll = new Map([...document.querySelectorAll('.plan-tabs')].map(list => [list.closest('[data-folder]').dataset.folder,list.scrollTop]));
   $('#plans').innerHTML = Object.entries(folders).map(([id,name]) => {
     const entries = plans.filter(entry => entry.folder === id);
     const tabs = entries.map(entry => {
       const id = escape(entry.id);
       const name = escape(entry.name);
-      const tag = deckTypes[entry.type];
       return `<div class="plan-row" data-plan-row="${id}" draggable="true">
-        <button class="plan-tab" data-plan-id="${id}" ${entry.id === activePlanId ? 'aria-current="true"' : ''} title="${name}"><span class="plan-name">${name}</span>${tag ? `<span class="deck-type" data-deck-type="${entry.type}">${tag}</span>` : ''}</button>
+        <button class="plan-tab" data-plan-id="${id}" ${entry.id === activePlanId ? 'aria-current="true"' : ''} title="${name}"><span class="plan-name">${name}</span>${deckTypeBadge(entry.type)}</button>
         <button class="plan-more" type="button" data-action="plan-menu" data-target-plan="${id}" aria-label="${name} 탭 관리" title="탭 관리">⋯</button>
       </div>`;
     }).join('');
