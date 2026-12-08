@@ -5,6 +5,8 @@ const itemFilters = {core:'완성 아이템',emblem:'상징',artifact:'유물',r
 const augmentFilters = {all:'전체',silver:'실버',gold:'골드',prismatic:'프리즘'};
 const spellRoles = {APCaster:'마법 주문술사',ADCaster:'물리 주문술사',APCarry:'마법 딜러',ADCarry:'물리 딜러',APTank:'마법 탱커',ADTank:'물리 탱커',APFighter:'마법 전사',ADFighter:'물리 전사',APReaper:'마법 암살자',ADReaper:'물리 암살자',APSpecialist:'마법 전문가',ADSpecialist:'물리 전문가'};
 const storageKey = 'tft-battleboard-set19-v1';
+const plansStorageKey = 'tft-battleboard-plans-set19-v1';
+const folders = {reroll:'리롤덱', value:'밸류덱'};
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
 const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[\s._/·-]/g, '');
 const instruments = [
@@ -26,6 +28,9 @@ const tooltip = $('#tooltip');
 const dialog = $('#dialog');
 let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
 let activeTab = 'champions', activeView = 'board', selectedSummon = null;
+let focusedTrait = null, plans = [], activePlanId;
+const folderOpen = new Set(Object.keys(folders));
+const histories = new Map();
 let filter = {champions:'all',items:'core',augments:'all'};
 let searches = {champions:'',items:'',augments:''};
 let undo = [], redo = [], toastTimer;
@@ -78,8 +83,65 @@ function decode(input) {
 }
 
 function persist() {
-  try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Storage can be disabled. */ }
-  if (location.hash.startsWith('#BB19.')) history.replaceState(null, '', shareLink());
+  currentPlan().board = state;
+  try {
+    localStorage.setItem(plansStorageKey, JSON.stringify({activePlanId,plans}));
+  } catch {
+    toast('브라우저 저장 공간을 사용할 수 없어 전장을 기기에 저장하지 못했습니다.');
+  }
+}
+
+function currentPlan() {
+  return plans.find(plan => plan.id === activePlanId);
+}
+
+function loadPlans() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(plansStorageKey) || 'null');
+    const ids = new Set();
+    for (const plan of Array.isArray(saved?.plans) ? saved.plans : []) {
+      if (!plan || typeof plan.id !== 'string' || ids.has(plan.id)) continue;
+      try {
+        plans.push({id:plan.id,name:String(plan.name || '전장').slice(0,35),
+          folder:Object.hasOwn(folders,plan.folder) ? plan.folder : 'reroll',board:sanitize(plan.board)});
+        ids.add(plan.id);
+      } catch { /* Other saved plans are still usable. */ }
+    }
+    activePlanId = ids.has(saved?.activePlanId) ? saved.activePlanId : plans[0]?.id;
+  } catch { /* Fall back to the previous saved board. */ }
+  if (plans.length) return;
+  let board = emptyState();
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) board = sanitize(JSON.parse(saved));
+  } catch { toast('저장된 조합을 불러오지 못했습니다.'); }
+  const plan = {id:crypto.randomUUID(),name:'전장 1',folder:'reroll',board};
+  plans = [plan];
+  activePlanId = plan.id;
+}
+
+function activatePlan(plan, refresh = true) {
+  if (activePlanId && state) histories.set(activePlanId,{undo,redo});
+  activePlanId = plan.id;
+  state = plan.board;
+  ({undo,redo} = histories.get(plan.id) || {undo:[],redo:[]});
+  folderOpen.add(plan.folder);
+  selected = pendingItem = selectedSummon = focusedTrait = null;
+  persist();
+  if (refresh) {
+    setView('board');
+    render();
+    $('#plans [aria-current="true"]')?.focus({preventScroll:true});
+  }
+}
+
+function openSharedPlan(refresh = true) {
+  const board = decode(location.hash);
+  const match = plans.find(plan => JSON.stringify(plan.board) === JSON.stringify(board));
+  const plan = match || {id:crypto.randomUUID(),name:'공유 조합',folder:currentPlan().folder,board};
+  if (!match) plans.push(plan);
+  history.replaceState(null,'',location.pathname + location.search);
+  activatePlan(plan,refresh);
 }
 
 function apply(next) {
@@ -117,14 +179,19 @@ function toast(message) {
   toastTimer = setTimeout(() => { element.hidden = true; }, 2600);
 }
 
+function unitTraits(cell) {
+  const counts = {...data.champions[cell.id].traits};
+  for (const id of cell.items) {
+    const trait = data.items[id].trait;
+    if (trait && data.traits[trait]) counts[trait] = Math.max(counts[trait] || 0, 1);
+  }
+  return counts;
+}
+
 function traitSummary(comp = state) {
   const groups = new Map();
   for (const cell of comp.board.filter(Boolean)) {
-    const counts = {...data.champions[cell.id].traits};
-    for (const id of cell.items) {
-      const trait = data.items[id].trait;
-      if (trait && data.traits[trait]) counts[trait] = Math.max(counts[trait] || 0, 1);
-    }
+    const counts = unitTraits(cell);
     const key = sameChampion(cell.id);
     const combined = groups.get(key) || {};
     for (const [id,count] of Object.entries(counts)) combined[id] = Math.max(combined[id] || 0, count);
@@ -247,10 +314,55 @@ function miniItem(id, markup = '') {
   return `<button class="mini-item" type="button" aria-label="${escape(item.name)}" ${attr('items',id)} ${markup}>${image(item.icon)}</button>`;
 }
 
+function renderPlans() {
+  const plan = currentPlan();
+  $('#board-heading').textContent = plan.name;
+  $('#board-heading').title = plan.name;
+  $('#plans').innerHTML = Object.entries(folders).map(([id,name]) => {
+    const entries = plans.filter(entry => entry.folder === id);
+    const tabs = entries.map(entry => `<button class="plan-tab" data-plan-id="${escape(entry.id)}" ${entry.id === activePlanId ? 'aria-current="true"' : ''} title="${escape(entry.name)}">${escape(entry.name)}</button>`).join('');
+    return `<details class="plan-folder" data-folder="${id}" ${folderOpen.has(id) ? 'open' : ''}>
+      <summary><span>${name}</span><span class="folder-count">${entries.length}</span></summary>
+      <div class="plan-tabs" role="group" aria-label="${name} 전장 탭">${tabs || '<span class="empty-folder">저장된 전장 없음</span>'}</div>
+    </details>`;
+  }).join('') + '<button class="plan-settings" data-action="edit-plan">이름 · 폴더 변경</button>';
+}
+
+function planDialog(plan) {
+  let number = plans.length + 1;
+  while (plans.some(entry => entry.name === `전장 ${number}`)) number++;
+  const name = plan?.name || `전장 ${number}`;
+  const folder = plan?.folder || currentPlan().folder;
+  const options = Object.entries(folders).map(([id,label]) => `<option value="${id}" ${id === folder ? 'selected' : ''}>${label}</option>`).join('');
+  showDialog(plan ? '전장 이름 및 폴더 변경' : '새 전장 만들기',`<form data-plan-form="${plan ? 'edit' : 'new'}">
+    <label>전장 이름<input name="name" value="${escape(name)}" maxlength="35" required></label>
+    <label>폴더 <select name="folder">${options}</select></label>
+    <div class="dialog-actions"><button type="button" data-action="close">취소</button><button class="primary" type="submit">${plan ? '저장' : '만들기'}</button></div>
+  </form>`);
+}
+
+function savePlan(form) {
+  const fields = new FormData(form);
+  const name = String(fields.get('name') || '').trim();
+  const folder = fields.get('folder');
+  if (!name || !Object.hasOwn(folders,folder)) return toast('전장 이름과 폴더를 선택하세요.');
+  dialog.close();
+  if (form.dataset.planForm === 'edit') {
+    Object.assign(currentPlan(),{name,folder});
+    folderOpen.add(folder);
+    persist();
+    return renderPlans();
+  }
+  const plan = {id:crypto.randomUUID(),name,folder,board:emptyState()};
+  plans.push(plan);
+  activatePlan(plan);
+}
+
 function renderBoard() {
   const chosen = isUnit(selected) ? state.board[selected] : null;
   const rowHint = guide && chosen ? coach(chosen) : null;
   const traits = traitSummary();
+  if (focusedTrait && !traits.some(trait => trait.id === focusedTrait)) focusedTrait = null;
   const pieces = summonLayout(state, traits);
   const beach = beachCoverage(pieces);
   const inSlot = new Map(pieces.filter(piece => !piece.overlay && piece.slot !== null).map(piece => [piece.slot,piece]));
@@ -268,10 +380,11 @@ function renderBoard() {
       const piece = inSlot.get(index);
       const spot = spotlight?.slot === index;
       const inBeachRange = beach.has(index);
+      const focusClass = unit && focusedTrait ? (Object.hasOwn(unitTraits(unit),focusedTrait) ? 'trait-match' : 'trait-muted') : '';
       const recommended = rowHint !== null && !unit && !piece && (rowHint === 0 ? row === 0 : row >= 2);
       const label = `${row+1}행 ${column+1}열 ${champ ? `${champ.name} ${unit.stars}성` : piece?.name || '빈 칸'}${inBeachRange ? ' · 비치 팝 강화 칸' : ''}`;
       const equipment = unit ? unit.items.map((id,slot) => miniItem(id,`data-item-slot="${slot}" data-cell="${index}" draggable="true"`)).join('') : piece?.items.map(id => miniItem(id)).join('');
-      return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''} ${inBeachRange ? 'beach-range' : ''} ${champ && inBeachRange ? 'beach-buffed' : ''}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
+      return `<div class="hex ${selected === index || (piece && selectedSummon === piece.id) ? 'is-selected' : ''} ${recommended ? 'suggested' : ''} ${piece ? 'summoned' : ''} ${spot ? 'spotlit' : ''} ${inBeachRange ? 'beach-range' : ''} ${champ && inBeachRange ? 'beach-buffed' : ''} ${focusClass}" data-hex="${index}" ${spot ? 'data-spotlight' : ''} ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
         <button class="hex-hit" aria-label="${escape(label)}" ${champ ? `draggable="true" ${attr('champions',unit.id,unit.stars)}` : piece ? `data-summon="${piece.id}" draggable="true" ${attr('traits',piece.trait)}` : ''}>
           <span class="hex-face">${champ ? image(champ.icon) : piece ? image(piece.icon) : ''}</span>
           ${champ ? `<span class="stars" aria-hidden="true">${'★'.repeat(unit.stars)}</span><span class="hex-name">${escape(champ.name)}</span>` : piece ? `<span class="hex-name">${piece.name}</span>` : recommended ? '<span class="placement-score">추천</span>' : ''}
@@ -289,7 +402,9 @@ function renderBoard() {
     ? `<strong>${escape(data.items[pendingItem].name)}</strong>을 장착할 챔피언을 선택하세요. <button data-action="cancel-item">취소</button>`
     : chosen
       ? `<strong>${escape(data.champions[chosen.id].name)}</strong> ${starButtons}<button class="${chosen.core ? 'selected-core' : ''}" data-action="core" aria-pressed="${chosen.core}">${chosen.core ? '핵심 해제' : '핵심 지정'}</button><button data-action="unit-detail">상세</button><button data-action="remove-unit">제거</button>${guide ? '<span>사거리 기준 추천</span>' : ''}`
-      : `<span>${help}</span>`;
+      : focusedTrait
+        ? `<strong>${escape(data.traits[focusedTrait].name)} 강조 중</strong><button data-action="focus-detail">특성 상세</button><button data-action="clear-trait">강조 해제</button>`
+        : `<span>${help}</span>`;
   $('[data-action="undo"]').disabled = !undo.length;
   $('[data-action="redo"]').disabled = !redo.length;
   $('[data-action="guide"]').setAttribute('aria-pressed', guide);
@@ -308,7 +423,7 @@ function renderInspector() {
   list.innerHTML = traits.length ? traits.map(({id,count,trait,tier}) => {
     const levels = trait.breakpoints.map(level => `<span${level === tier ? ' class="trait-step-current"' : ''}>${level.min}</span>`).join('<span class="trait-step-divider"> / </span>');
     const status = tier ? '활성' : '미활성';
-    return `<button class="trait ${tier ? 'active' : ''}" ${attr('traits',id,count)} style="--tier:${traitColors[tier?.style] || '#b4c0ba'}">
+    return `<button class="trait ${tier ? 'active' : ''}" data-trait-focus aria-pressed="${focusedTrait === id}" ${attr('traits',id,count)} style="--tier:${traitColors[tier?.style] || '#b4c0ba'}">
       <span class="trait-icon">${image(trait.icon)}</span>
       <span class="trait-info"><strong title="${escape(trait.name)}">${escape(trait.name)}</strong>${levels ? `<small class="trait-steps">${levels}</small>` : ''}</span>
       <span class="trait-state"><b>${count}</b><small>${status}</small></span>
@@ -356,6 +471,7 @@ function renderCatalog(preserveScroll = true) {
 
 function render() {
   hideTip();
+  renderPlans();
   renderBoard();
   renderInspector();
   renderCatalog();
@@ -659,6 +775,13 @@ function loadSmeechExample() {
 }
 
 const actions = {
+  'new-plan'() { if (state) planDialog(); },
+  'edit-plan'() { if (state) planDialog(currentPlan()); },
+  'clear-trait'() { focusedTrait = null; renderBoard(); renderInspector(); },
+  'focus-detail'() {
+    const trait = traitSummary().find(entry => entry.id === focusedTrait);
+    if (trait) showDialog(trait.trait.name,details('traits',trait.id,trait.count));
+  },
   help() {
     showDialog('사용 방법', `<p>챔피언을 클릭하면 첫 빈 칸에 배치합니다. 지정한 칸에 놓으려면 빈 칸을 먼저 선택하거나 목록에서 드래그하세요.
       보드 위 챔피언을 서로 바꾸려면 드래그하세요. 챔피언을 선택하고 빈 칸을 눌러 이동할 수도 있습니다.
@@ -727,6 +850,19 @@ function initEvents() {
     hideTip();
     if (d.action && Object.hasOwn(actions,d.action)) return actions[d.action](button);
     if (!state) return;
+    if (d.planId) {
+      const plan = plans.find(entry => entry.id === d.planId);
+      if (plan && plan.id !== activePlanId) activatePlan(plan);
+      return;
+    }
+    if ('traitFocus' in d) {
+      focusedTrait = focusedTrait === d.key ? null : d.key;
+      selected = pendingItem = selectedSummon = null;
+      renderBoard();
+      renderInspector();
+      $('#traits')?.querySelector(`[data-key="${CSS.escape(d.key)}"]`)?.focus({preventScroll:true});
+      return;
+    }
     if (d.instrumentPicker !== undefined) {
       const index = Number(d.instrumentPicker);
       const buttons = Object.entries(instruments[index]).map(([key,name]) => `<button data-instrument-slot="${index}" data-instrument="${key}" aria-pressed="${state.instruments[index] === key}">${image(summonArt(key))}<span>${name}</span></button>`).join('');
@@ -804,8 +940,15 @@ function initEvents() {
   document.addEventListener('change', event => {
     if (event.target.matches('[data-level]')) edit(next => { next.level = Number(event.target.value); });
   });
+  $('#plans').addEventListener('toggle', event => {
+    const folder = event.target.dataset.folder;
+    if (!folder || !event.target.isConnected) return;
+    if (event.target.open) folderOpen.add(folder);
+    else folderOpen.delete(folder);
+  },true);
   document.addEventListener('submit', event => {
     event.preventDefault();
+    if (event.target.matches('[data-plan-form]')) return savePlan(event.target);
     if (!event.target.matches('[data-import]')) return;
     const input = $('input',event.target);
     try {
@@ -831,7 +974,7 @@ function initEvents() {
       event.preventDefault();
       removeUnit(selected);
     } else if (event.key === 'Escape') {
-      selected = pendingItem = selectedSummon = null;
+      selected = pendingItem = selectedSummon = focusedTrait = null;
       render();
     } else if (event.key === 'F2') {
       const target = event.target.closest('[data-detail]');
@@ -891,11 +1034,8 @@ function initEvents() {
   });
   window.addEventListener('hashchange', () => {
     if (!location.hash.startsWith('#BB19.')) return;
-    try {
-      const next = decode(location.hash);
-      selected = pendingItem = selectedSummon = null;
-      apply(next);
-    } catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }
+    try { openSharedPlan(); }
+    catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }
   });
 }
 
@@ -935,13 +1075,10 @@ async function start() {
     $('#catalog').innerHTML = '<p class="no-results">게임 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>';
     return;
   }
-  state = emptyState();
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) state = sanitize(JSON.parse(saved));
-  } catch { toast('저장된 조합을 불러오지 못했습니다.'); }
+  loadPlans();
+  state = currentPlan().board;
   if (location.hash.startsWith('#BB19.')) {
-    try { state = decode(location.hash); }
+    try { openSharedPlan(false); }
     catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }
   }
   initEvents();
