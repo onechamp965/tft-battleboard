@@ -49,7 +49,10 @@
       </aside>
       <section class="field-panel" aria-labelledby="board-heading">
         <div class="field-toolbar">
-          <div class="field-title"><h2 id="board-heading">전장</h2><span id="board-deck-type" hidden></span><span id="unit-count" class="count-pip"></span><label class="level-label">레벨 <select data-level aria-label="플레이어 레벨"></select></label></div>
+          <div class="field-title">
+            <div class="field-deck"><h2 id="board-heading">전장</h2><span id="board-deck-type" hidden></span></div>
+            <div class="field-meta"><span id="unit-count" class="count-pip"></span><label class="level-label">레벨 <select data-level aria-label="플레이어 레벨"></select></label></div>
+          </div>
           <div class="field-actions">
             <button data-action="demo">예시 조합</button>
             <button data-action="guide" aria-pressed="false">추천 위치</button>
@@ -68,7 +71,7 @@
       </section>
       <aside class="inspector" aria-label="조합 정보">
         <section class="inspector-section plan-section" aria-labelledby="plans-heading">
-          <div class="section-heading"><h2 id="plans-heading">조합 설계</h2><button class="icon-button" data-action="new-plan" aria-label="새 전장 만들기" title="새 전장 만들기">+</button></div>
+          <div class="section-heading"><h2 id="plans-heading">조합 설계</h2><button class="plan-add" data-action="new-plan">+ 새 전장</button></div>
           <div id="plans"></div>
         </section>
         <section class="inspector-section" id="core-panel" data-drop="core">
@@ -79,18 +82,20 @@
           <div class="section-heading"><h2>장착한 증강체</h2><span id="augment-count"></span></div>
           <div id="chosen-augments"></div>
         </section>
+        <button id="unlock-shortcut" class="unlock-shortcut" data-view="unlocks"></button>
       </aside>
-    </section>
-    <button id="unlock-shortcut" class="unlock-shortcut" data-view="unlocks"></button>
     <section class="library" aria-label="라이브러리">
       <div class="library-top">
         <div class="library-tabs" role="group" aria-label="목록 선택">
           <button data-tab="champions" aria-pressed="true">챔피언</button><button data-tab="items" aria-pressed="false">아이템</button><button data-tab="augments" aria-pressed="false">증강체</button>
         </div>
-        <form class="search" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="챔피언 또는 특성 검색" aria-label="목록 검색"></form>
+        <form class="search" role="search">
+          <span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="챔피언 또는 특성 검색" aria-label="목록 검색"><button id="clear-search" type="button" aria-label="검색어 지우기" hidden>×</button>
+        </form>
       </div>
       <div class="library-filters"><div id="filters" class="filters" role="group" aria-label="목록 필터"></div><output id="library-count"></output></div>
       <div id="catalog" class="catalog"></div>
+    </section>
     </section>
     </div>
     <section id="unlock-view" class="unlock-view" aria-label="스미치 해금 가이드" hidden></section>

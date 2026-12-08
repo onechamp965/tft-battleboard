@@ -470,6 +470,7 @@ function clearPlanDrop() {
 }
 
 function renderBoard() {
+  const focusedHex = document.activeElement?.matches('.hex-hit') ? document.activeElement.closest('[data-hex]').dataset.hex : null;
   const chosen = isUnit(selected) ? state.board[selected] : null;
   const rowHint = guide && chosen ? coach(chosen) : null;
   const traits = traitSummary();
@@ -505,6 +506,7 @@ function renderBoard() {
     return `<div class="board-row">${tiles}</div>`;
   }).join('');
   $('#unit-count').textContent = `${state.board.filter(Boolean).length}명`;
+  if (focusedHex !== null) $(`[data-hex="${focusedHex}"] .hex-hit`)?.focus({preventScroll:true});
   const help = guide ? '사거리 기준 추천 위치입니다. 챔피언을 선택하거나 끌어 보세요.' : '목록에서 챔피언을 클릭하거나 끌어 배치하세요. 오른쪽 클릭으로 제거할 수 있습니다.';
   const starButtons = [1,2,3,4].map(n => `<button data-star="${n}" aria-pressed="${chosen?.stars === n}">${n}성</button>`).join('');
   $('#board-controls').innerHTML = selectedSummon
@@ -564,6 +566,7 @@ function renderCatalog(preserveScroll = true) {
   const results = $('#catalog');
   const top = preserveScroll ? results.scrollTop : 0;
   const query = normalize(searches[activeTab]);
+  $('#clear-search').hidden = !searches[activeTab];
   const currentFilter = filter[activeTab];
   const sorted = Object.entries(data[activeTab]).filter(([id,entry]) => {
     const tags = Object.keys(entry.traits || {}).map(key => data.traits[key]?.name);
@@ -802,7 +805,9 @@ async function copy(value, message) {
 async function exportPng() {
   const button = $('[data-action="export"]');
   button.disabled = true;
+  button.textContent = 'PNG 만드는 중…';
   const snapshot = structuredClone(state);
+  const name = currentPlan().name;
   try {
     const canvas = document.createElement('canvas');
     canvas.width = 1440;
@@ -830,7 +835,10 @@ async function exportPng() {
       ctx.font = `700 ${size}px sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value,x,y);
     };
     ctx.fillStyle = '#111723'; ctx.fillRect(0,0,1440,830);
-    label('전장 설계소',54,72,46);
+    ctx.font = '700 46px sans-serif';
+    ctx.fillStyle = '#f2f2e8';
+    ctx.textAlign = 'left';
+    ctx.fillText(name,54,72,1320);
     label(`TFT 세트 19  ·  ${units.length}명`,57,109,24,'#ffc878');
     ctx.fillStyle = '#1d2b41'; ctx.fillRect(48,134,1020,616);
     label('특성',1100,166,28);
@@ -901,7 +909,8 @@ async function exportPng() {
     const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
     if (!blob) throw Error('PNG encoding failed');
     const url = URL.createObjectURL(blob);
-    const download = Object.assign(document.createElement('a'), {href:url,download:'TFT-전장-설계소.png'});
+    const filename = name.replace(/[\\/:*?"<>|]/g,'-').trim();
+    const download = Object.assign(document.createElement('a'), {href:url,download:`TFT-${filename}.png`});
     download.click();
     setTimeout(() => URL.revokeObjectURL(url),1000);
     toast('전장 이미지를 저장했습니다.');
@@ -909,6 +918,7 @@ async function exportPng() {
     toast('이미지를 저장하지 못했습니다. 다시 시도해 주세요.');
   } finally {
     button.disabled = false;
+    button.textContent = 'PNG 저장';
   }
 }
 
@@ -993,7 +1003,8 @@ const actions = {
     showDialog('사용 방법', `<p>챔피언을 클릭하면 첫 빈 칸에 배치합니다. 지정한 칸에 놓으려면 빈 칸을 먼저 선택하거나 목록에서 드래그하세요.
       보드 위 챔피언을 서로 바꾸려면 드래그하세요. 챔피언을 선택하고 빈 칸을 눌러 이동할 수도 있습니다.
       아이템과 증강체는 클릭하거나 드래그해 추가합니다. 오른쪽 클릭으로 제거할 수 있습니다.
-      챔피언을 선택하면 별 등급 변경, 핵심 지정, 상세 확인을 할 수 있습니다.</p>`);
+      챔피언을 선택하면 별 등급 변경, 핵심 지정, 상세 확인을 할 수 있습니다.
+      키보드에서는 전장 칸에 초점을 두고 방향키로 이동하세요. Enter로 선택하고 Delete로 선택한 챔피언을 제거할 수 있습니다.</p>`);
   },
   import() {
     showDialog('조합 불러오기', `<form data-import><label>공유 링크 또는 조합 코드<input name="code" placeholder="https://…/#BB19.…" required></label><p>불러온 조합으로 보드가 바뀝니다.</p><div class="dialog-actions"><button class="primary">불러오기</button></div></form>`);
@@ -1049,6 +1060,12 @@ const actions = {
 };
 
 function initEvents() {
+  $('#clear-search').addEventListener('click', () => {
+    const search = $('#search');
+    search.value = '';
+    search.dispatchEvent(new Event('input',{bubbles:true}));
+    search.focus();
+  });
   $('#patch-original').addEventListener('toggle', event => {
     if (event.target.open) renderPatchOriginal();
   });
@@ -1182,7 +1199,16 @@ function initEvents() {
   });
 
   document.addEventListener('keydown', event => {
-    if (dialog.open || event.target.matches('input,textarea')) return;
+    if (activeView !== 'board' || dialog.open || event.target.matches('input,textarea,select,iframe')) return;
+    const direction = {ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[event.key];
+    if (direction && event.target.matches('.hex-hit') && !event.altKey && !event.metaKey && !event.ctrlKey) {
+      const index = Number(event.target.closest('[data-hex]').dataset.hex);
+      const row = Math.floor(index / 7) + direction[0];
+      const column = index % 7 + direction[1];
+      event.preventDefault();
+      if (row >= 0 && row < 4 && column >= 0 && column < 7) $(`[data-hex="${row * 7 + column}"] .hex-hit`).focus();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(event.key.toLowerCase())) {
       event.preventDefault();
       if (event.shiftKey || event.key.toLowerCase() === 'y') actions.redo();
