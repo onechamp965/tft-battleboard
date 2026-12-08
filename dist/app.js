@@ -1,0 +1,712 @@
+const $ = (selector, root = document) => root.querySelector(selector);
+const palette = {1:'#aeb6b1', 2:'#80dd91', 3:'#70b9ff', 4:'#e88adf', 5:'#ffce67', 6:'#f88c78', 7:'#c79bff'};
+const traitColors = {bronze:'#d2a580', silver:'#cedadc', gold:'#ffd36d', prismatic:'#adc8ff', unique:'#d8afec'};
+const itemFilters = {core:'완성 아이템',emblem:'상징',artifact:'유물',radiant:'찬란한 아이템',synergy:'특성 아이템',component:'기본 아이템',support:'지원 아이템',misc:'기타'};
+const augmentFilters = {all:'전체',silver:'실버',gold:'골드',prismatic:'프리즘'};
+const spellRoles = {APCaster:'마법 주문술사',ADCaster:'물리 주문술사',APCarry:'마법 딜러',ADCarry:'물리 딜러',APTank:'마법 탱커',ADTank:'물리 탱커',APFighter:'마법 전사',ADFighter:'물리 전사',APReaper:'마법 암살자',ADReaper:'물리 암살자',APSpecialist:'마법 전문가',ADSpecialist:'물리 전문가'};
+const storageKey = 'tft-battleboard-set19-v1';
+const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
+const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[\s._/·-]/g, '');
+const emptyState = () => ({ board: Array(28).fill(null), augments: [] });
+const tooltip = $('#tooltip');
+const dialog = $('#dialog');
+let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
+let activeTab = 'champions';
+let filter = {champions:'all',items:'core',augments:'all'};
+let searches = {champions:'',items:'',augments:''};
+let undo = [], redo = [], toastTimer;
+
+const image = (url, alt = '', lazy = false) => url ? `<img src="${escape(url)}" alt="${escape(alt)}" draggable="false" ${lazy ? 'loading="lazy"' : ''} decoding="async">` : '';
+const attr = (type, id, count = '') => `data-detail="${type}" data-key="${escape(id)}" data-count="${count}"`;
+const coach = unit => (data.champions[unit.id].stats?.range || 1) >= 3 ? 3 : 0;
+const isUnit = index => Number.isInteger(index) && index >= 0 && index < 28 && state.board[index];
+
+function sameChampion(id) {
+  if (id === 'DA_AkaliKDA19' || id === 'DA_Akali_TrueDamage19') return '아칼리';
+  return data.champions[id].name;
+}
+
+function sanitize(candidate) {
+  if (!candidate || !Array.isArray(candidate.board) || candidate.board.length !== 28 || !Array.isArray(candidate.augments)) throw Error('유효한 조합이 아닙니다.');
+  return {
+    board:candidate.board.map(cell => {
+      if (cell === null) return null;
+      if (!cell || !Object.hasOwn(data.champions,cell.id)) throw Error('세트 19에 없는 챔피언이 조합에 들어 있습니다.');
+      return {id:cell.id, stars:[1,2,3,4].includes(cell.stars) ? cell.stars : 2,
+        items:Array.isArray(cell.items) ? cell.items.filter(id => Object.hasOwn(data.items,id)).slice(0,3) : [],
+        core:cell.core === true};
+    }),
+    augments:[...new Set(candidate.augments.filter(id => Object.hasOwn(data.augments,id)))],
+  };
+}
+
+function encode(comp) {
+  const bytes = new TextEncoder().encode(JSON.stringify(comp));
+  return 'BB19.' + btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+function shareLink() {
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = encode(state);
+  return url.href;
+}
+
+function decode(input) {
+  let code = input.trim();
+  try { code = new URL(code).hash.slice(1); } catch { code = code.replace(/^#/,''); }
+  if (!/^BB19\.[\w-]{1,16000}$/.test(code)) throw Error('전장 설계소 공유 링크 또는 BB19 조합 코드를 입력하세요.');
+  const binary = atob(code.slice(5).replace(/-/g,'+').replace(/_/g,'/'));
+  return sanitize(JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, character => character.charCodeAt(0)))));
+}
+
+function persist() {
+  try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Storage can be disabled. */ }
+  if (location.hash.startsWith('#BB19.')) history.replaceState(null, '', shareLink());
+}
+
+function apply(next) {
+  if (JSON.stringify(state) === JSON.stringify(next)) return;
+  undo.push(state);
+  if (undo.length > 60) undo.shift();
+  redo = [];
+  state = next;
+  persist();
+  render();
+}
+
+function edit(update) {
+  const next = structuredClone(state);
+  update(next);
+  apply(next);
+}
+
+function changeHistory(source, destination) {
+  if (!source.length) return;
+  destination.push(state);
+  state = source.pop();
+  selected = null;
+  pendingItem = null;
+  persist();
+  render();
+}
+
+function toast(message) {
+  const element = $('#toast');
+  element.textContent = message;
+  element.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { element.hidden = true; }, 2600);
+}
+
+function traitSummary(comp = state) {
+  const groups = new Map();
+  for (const cell of comp.board.filter(Boolean)) {
+    const counts = {...data.champions[cell.id].traits};
+    for (const id of cell.items) {
+      const trait = data.items[id].trait;
+      if (trait && data.traits[trait]) counts[trait] = Math.max(counts[trait] || 0, 1);
+    }
+    const key = sameChampion(cell.id);
+    const combined = groups.get(key) || {};
+    for (const [id,count] of Object.entries(counts)) combined[id] = Math.max(combined[id] || 0, count);
+    groups.set(key,combined);
+  }
+  const counts = {};
+  for (const group of groups.values()) for (const [id,count] of Object.entries(group)) counts[id] = (counts[id] || 0) + count;
+  return Object.entries(counts).filter(([id]) => data.traits[id]).map(([id,count]) => {
+    const trait = data.traits[id];
+    const tier = trait.breakpoints.filter(stage => count >= stage.min).at(-1);
+    return {id, count, trait, tier};
+  }).sort((a,b) => Number(Boolean(b.tier)) - Number(Boolean(a.tier)) || b.count - a.count || a.trait.name.localeCompare(b.trait.name,'ko'));
+}
+
+function miniItem(id, markup = '') {
+  const item = data.items[id];
+  return `<button class="mini-item" type="button" aria-label="${escape(item.name)}" ${attr('items',id)} ${markup}>${image(item.icon)}</button>`;
+}
+
+function renderBoard() {
+  const chosen = isUnit(selected) ? state.board[selected] : null;
+  const rowHint = guide && chosen ? coach(chosen) : null;
+  $('#board').innerHTML = Array.from({length:4}, (_,row) => {
+    const tiles = Array.from({length:7}, (_,column) => {
+      const index = row * 7 + column;
+      const unit = state.board[index];
+      const champ = unit && data.champions[unit.id];
+      const recommended = rowHint !== null && !unit && (rowHint === 0 ? row === 0 : row >= 2);
+      const label = champ ? `${row+1}행 ${column+1}열 ${champ.name} ${unit.stars}성` : `${row+1}행 ${column+1}열 빈 칸`;
+      const equipment = unit?.items.map((id,slot) => miniItem(id,`data-item-slot="${slot}" data-cell="${index}" draggable="true"`)).join('');
+      return `<div class="hex ${selected === index ? 'is-selected' : ''} ${recommended ? 'suggested' : ''}" data-hex="${index}" style="--cost:${palette[champ?.cost] || '#506d5e'}">
+        <button class="hex-hit" aria-label="${escape(label)}" ${champ ? `draggable="true" ${attr('champions',unit.id,unit.stars)}` : ''}>
+          <span class="hex-face">${champ ? image(champ.icon) : ''}</span>
+          ${champ ? `<span class="stars" aria-hidden="true">${'★'.repeat(unit.stars)}</span><span class="hex-name">${escape(champ.name)}</span>` : recommended ? '<span class="placement-score">추천</span>' : ''}
+        </button>${equipment ? `<div class="hex-items">${equipment}</div>` : ''}
+      </div>`;
+    }).join('');
+    return `<div class="board-row">${tiles}</div>`;
+  }).join('');
+  $('#unit-count').textContent = `${state.board.filter(Boolean).length}명`;
+  const help = guide ? '사거리 기준 추천 위치입니다. 챔피언을 선택하거나 끌어 보세요.' : '목록에서 챔피언을 클릭하거나 끌어 배치하세요. 오른쪽 클릭으로 제거할 수 있습니다.';
+  const starButtons = [1,2,3,4].map(n => `<button data-star="${n}" aria-pressed="${chosen?.stars === n}">${n}성</button>`).join('');
+  $('#board-controls').innerHTML = pendingItem
+    ? `<strong>${escape(data.items[pendingItem].name)}</strong>을 장착할 챔피언을 선택하세요. <button data-action="cancel-item">취소</button>`
+    : chosen
+      ? `<strong>${escape(data.champions[chosen.id].name)}</strong> ${starButtons}<button class="${chosen.core ? 'selected-core' : ''}" data-action="core" aria-pressed="${chosen.core}">${chosen.core ? '핵심 해제' : '핵심 지정'}</button><button data-action="unit-detail">상세</button><button data-action="remove-unit">제거</button>${guide ? '<span>사거리 기준 추천</span>' : ''}`
+      : `<span>${help}</span>`;
+  $('[data-action="undo"]').disabled = !undo.length;
+  $('[data-action="redo"]').disabled = !redo.length;
+  $('[data-action="guide"]').setAttribute('aria-pressed', guide);
+}
+
+function renderInspector() {
+  const traits = traitSummary();
+  $('#trait-count').textContent = `${traits.filter(row => row.tier).length}개 활성`;
+  const list = $('#traits');
+  const scroll = list.scrollTop;
+  list.innerHTML = traits.length ? traits.map(({id,count,trait,tier}) => {
+    const levels = trait.breakpoints.map(level => level.min).join(' / ');
+    return `<button class="trait ${tier ? 'active' : ''}" ${attr('traits',id,count)} style="--tier:${traitColors[tier?.style] || '#b4c0ba'}">
+      <span class="trait-icon">${image(trait.icon)}</span><strong>${escape(trait.name)}</strong><small><b>${count}</b>${levels ? ` · ${levels}` : ''}</small></button>`;
+  }).join('') : '<div class="empty">보드에 챔피언을 배치하면 특성이 표시됩니다.</div>';
+  list.scrollTop = scroll;
+  const core = state.board.flatMap((unit,index) => unit?.core ? [{unit,index}] : []);
+  $('#core-count').textContent = `${core.length}명`;
+  $('#core').innerHTML = core.length ? `<div class="core-list">${core.map(({unit,index}) => {
+    const champ = data.champions[unit.id];
+    return `<div class="core-row"><button aria-label="${escape(champ.name)} 선택" data-core-select="${index}" ${attr('champions',unit.id,unit.stars)}>${image(champ.icon)}</button><span>${escape(champ.name)}</span>${unit.items.map(id => miniItem(id)).join('')}<button aria-label="${escape(champ.name)} 핵심 해제" data-core-remove="${index}">×</button></div>`;
+  }).join('')}</div>` : '<div class="empty">챔피언을 여기로 끌거나 보드에서 핵심으로 지정하세요.</div>';
+  $('#augment-count').textContent = `${state.augments.length}개`;
+  $('#chosen-augments').innerHTML = state.augments.length ? `<div class="chosen">${state.augments.map(id => {
+    const augment = data.augments[id];
+    return `<button ${attr('augments',id)} data-augment-remove="${id}" aria-label="${escape(augment.name)} 상세 및 제거">${image(augment.icon)}</button>`;
+  }).join('')}</div>` : '<div class="empty">증강체를 클릭하거나 여기로 끌어 추가하세요.</div>';
+}
+
+function filterOptions(tab) {
+  if (tab === 'items') return itemFilters;
+  if (tab === 'augments') return augmentFilters;
+  return {all:'전체',1:'1코스트',2:'2코스트',3:'3코스트',4:'4코스트',5:'5코스트',7:'7코스트'};
+}
+
+function renderCatalog(preserveScroll = true) {
+  const results = $('#catalog');
+  const top = preserveScroll ? results.scrollTop : 0;
+  const query = normalize(searches[activeTab]);
+  const currentFilter = filter[activeTab];
+  const sorted = Object.entries(data[activeTab]).filter(([id,entry]) => {
+    const tags = Object.keys(entry.traits || {}).map(key => data.traits[key]?.name);
+    if (query) return [id,entry.name,...tags].some(value => normalize(value).includes(query));
+    return currentFilter === 'all' || String(entry.cost || entry.tier || entry.category) === currentFilter;
+  }).sort((a,b) => (a[1].cost || 0) - (b[1].cost || 0) || a[1].name.localeCompare(b[1].name,'ko'));
+  $('#library-count').textContent = `${sorted.length}개`;
+  $('#filters').innerHTML = Object.entries(filterOptions(activeTab)).sort(([a],[b]) => Number(b === 'all') - Number(a === 'all')).map(([key,label]) => `<button data-filter="${key}" aria-pressed="${key === currentFilter && !query}">${label}</button>`).join('');
+  results.innerHTML = sorted.length ? sorted.map(([id,entry]) => {
+    const picked = pendingItem === id || (activeTab === 'augments' && state.augments.includes(id));
+    return `<button class="catalog-entry ${picked ? 'is-picked' : ''}" style="--cost:${palette[entry.cost] || traitColors[entry.tier] || '#425346'}" ${attr(activeTab,id)} data-catalog draggable="true" aria-label="${escape(entry.name)}">
+      <span class="portrait">${image(entry.icon, '', true)}${entry.cost ? `<span class="cost">${entry.cost}</span>` : ''}</span><span class="name">${escape(entry.name)}</span></button>`;
+  }).join('') : '<p class="no-results">검색 결과가 없습니다.</p>';
+  results.scrollTop = top;
+}
+
+function render() {
+  hideTip();
+  renderBoard();
+  renderInspector();
+  renderCatalog();
+}
+
+function setTab(tab) {
+  activeTab = tab;
+  for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',button.dataset.tab === tab);
+  const search = $('#search');
+  search.value = searches[tab];
+  search.placeholder = {champions:'챔피언 또는 특성 검색',items:'아이템 검색',augments:'증강체 검색'}[tab];
+  renderCatalog(false);
+}
+
+function place(id, index) {
+  const target = index ?? (selected !== null && !state.board[selected] ? selected : state.board.indexOf(null));
+  if (target < 0) return toast('보드가 가득 찼습니다.');
+  if (state.board[target]) return toast('빈 칸에 새 챔피언을 배치하세요.');
+  selected = target;
+  pendingItem = null;
+  edit(next => { next.board[target] = {id,stars:2,items:[],core:false}; });
+}
+
+function move(from,to) {
+  if (!isUnit(from) || from === to) return;
+  selected = to;
+  edit(next => { [next.board[from],next.board[to]] = [next.board[to],next.board[from]]; });
+}
+
+function equip(index,id,origin) {
+  if (!isUnit(index)) return toast('아이템을 장착할 챔피언을 선택하세요.');
+  if (origin?.index === index) return;
+  const unit = state.board[index];
+  const item = data.items[id];
+  if (unit.items.length >= 3) return toast('아이템은 챔피언마다 3개까지 장착할 수 있습니다.');
+  if (item.unique && unit.items.includes(id)) return toast('고유 아이템은 중복 장착할 수 없습니다.');
+  pendingItem = null;
+  selected = index;
+  edit(next => {
+    if (origin) next.board[origin.index].items.splice(origin.slot,1);
+    next.board[index].items.push(id);
+  });
+}
+
+function addAugment(id) {
+  if (state.augments.includes(id)) return toast('이미 추가한 증강체입니다.');
+  edit(next => { next.augments.push(id); });
+}
+
+function chooseCell(index) {
+  if (pendingItem) return equip(index,pendingItem);
+  if (!state.board[index] && isUnit(selected)) return move(selected,index);
+  selected = selected === index ? null : index;
+  renderBoard();
+}
+
+function removeUnit(index) {
+  if (!isUnit(index)) return;
+  if (selected === index) selected = null;
+  edit(next => { next.board[index] = null; });
+}
+
+function details(type,id,count = 0) {
+  const entry = data[type][id];
+  if (!entry) return '';
+  const title = `<h3>${escape(entry.name)}</h3>`;
+  let body = '';
+  if (type === 'champions') {
+    const traits = Object.keys(entry.traits).map(key => data.traits[key]?.name).filter(Boolean).join(' · ');
+    const spell = entry.spell ? `<p><strong>${escape(entry.spell)}</strong>${entry.stats?.mana ? ` · 마나 ${entry.stats.initialMana || 0}/${entry.stats.mana}` : ''}</p>` : '';
+    const recommend = entry.recommend.map(key => data.items[key]).filter(Boolean);
+    body = `${image(entry.splash).replace('<img ','<img class="splash" ')}${title}<small>${entry.cost}코스트${count ? ` · ${count}성` : ''} · ${escape(spellRoles[entry.role] || '')} · ${escape(traits)}</small>
+      ${spell}<p>${escape(entry.description)}</p>
+      ${entry.unlock.length ? `<p>해금 조건 · ${entry.unlock.map(escape).join(' / ')}</p>` : ''}
+      ${recommend.length ? `<div class="detail-icons">추천 아이템 ${recommend.map(item => image(item.icon,item.name)).join('')}</div>` : ''}`;
+  } else if (type === 'traits') {
+    body = `${title}<p>${escape(entry.description)}</p>
+      ${entry.levels.map(level => `<p class="${count >= level.count ? 'reached' : ''}">${escape(level.description)}</p>`).join('')}
+      <div class="detail-icons">${entry.units.filter(key => data.champions[key]).map(key => image(data.champions[key].icon,data.champions[key].name)).join('')}</div>`;
+  } else {
+    const typeName = type === 'augments' ? augmentFilters[entry.tier] : itemFilters[entry.category];
+    body = `${image(entry.icon).replace('<img ','<img class="item-icon" ')}${title}<small>${escape(typeName)}</small>${entry.stats ? `<p>${escape(entry.stats)}</p>` : ''}<p>${escape(entry.description)}</p>
+      ${entry.recipe?.length ? `<div class="detail-icons">조합 재료 ${entry.recipe.map(key => data.items[key] ? image(data.items[key].icon,data.items[key].name) : '').join(' + ')}</div>` : ''}`;
+  }
+  return `<div class="detail-content">${body}</div>`;
+}
+
+function hideTip() {
+  tooltip.hidden = true;
+}
+
+function showTip(event, element) {
+  if (dragging || dialog.open || event.pointerType === 'touch') return;
+  const {detail,key,count} = element.dataset;
+  tooltip.innerHTML = details(detail,key,Number(count));
+  tooltip.hidden = false;
+  positionTip(element);
+}
+
+function positionTip(anchor) {
+  const bounds = anchor.getBoundingClientRect();
+  const w = tooltip.offsetWidth;
+  const h = tooltip.offsetHeight;
+  const left = bounds.right + w + 18 <= innerWidth ? bounds.right + 8 : Math.max(9,bounds.left - w - 8);
+  tooltip.style.left = `${left}px`;
+  tooltip.style.top = `${Math.max(9,Math.min(bounds.top,innerHeight - h - 9))}px`;
+}
+
+function showDialog(title, body) {
+  hideTip();
+  $('#dialog-title').textContent = title;
+  $('#dialog-body').innerHTML = body;
+  dialog.showModal();
+}
+
+function openDetail(element, removable = false) {
+  const {detail,key,count,cell,itemSlot} = element.dataset;
+  const remove = removable
+    ? `<button data-action="remove-augment" data-key="${key}">증강체 제거</button>`
+    : itemSlot !== undefined
+      ? `<button data-action="remove-item" data-cell="${cell}" data-slot="${itemSlot}">아이템 제거</button>`
+      : '';
+  showDialog(data[detail][key].name, details(detail,key,Number(count)) +
+    (remove ? `<div class="dialog-actions">${remove}</div>` : ''));
+}
+
+async function copy(value, message) {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast(message);
+  } catch {
+    const input = $('input[data-copy-value]', dialog);
+    if (input) { input.focus(); input.select(); }
+    toast('선택한 내용을 직접 복사하세요.');
+  }
+}
+
+async function exportPng() {
+  const button = $('[data-action="export"]');
+  button.disabled = true;
+  const snapshot = structuredClone(state);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1440;
+    canvas.height = 830;
+    const ctx = canvas.getContext('2d');
+    const illustration = url => new Promise(resolve => {
+      if (!url) return resolve(null);
+      const img = new Image();
+      const timeout = setTimeout(() => resolve(null), 3000);
+      img.crossOrigin = 'anonymous';
+      img.onload = () => { clearTimeout(timeout); resolve(img); };
+      img.onerror = () => { clearTimeout(timeout); resolve(null); };
+      img.src = url;
+    });
+    const units = snapshot.board.filter(Boolean);
+    const paths = [...new Set([
+      ...units.flatMap(unit => [data.champions[unit.id].icon,...unit.items.map(id => data.items[id].icon)]),
+      ...snapshot.augments.map(id => data.augments[id].icon),
+    ])];
+    const sprites = new Map(await Promise.all(paths.map(async url => [url,await illustration(url)])));
+    const label = (value,x,y,size,color = '#f2f2e8',align = 'left') => {
+      ctx.font = `700 ${size}px sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value,x,y);
+    };
+    ctx.fillStyle = '#101715'; ctx.fillRect(0,0,1440,830);
+    label('전장 설계소',54,72,46);
+    label(`TFT 세트 19  ·  ${units.length}명`,57,109,24,'#c8ed9c');
+    ctx.fillStyle = '#263e35'; ctx.fillRect(48,134,1020,616);
+    label('특성',1100,166,28);
+    traitSummary(snapshot).slice(0,12).forEach((row,index) => label(`${row.count}  ${row.trait.name}`,1100,204+index*32,20,row.tier ? '#c8ed9c' : '#a3b2ac'));
+    snapshot.board.forEach((unit,index) => {
+      const row = Math.floor(index/7);
+      const x = 69 + index%7*130 + (row%2)*65;
+      const y = 161 + row*142;
+      const points = [[29,0],[96,0],[124,62],[96,124],[29,124],[0,62]];
+      ctx.save();
+      ctx.beginPath(); points.forEach(([dx,dy],i) => i ? ctx.lineTo(x+dx,y+dy) : ctx.moveTo(x+dx,y+dy)); ctx.closePath();
+      ctx.fillStyle = '#21332b'; ctx.fill();
+      if (unit) {
+        const champ = data.champions[unit.id];
+        const sprite = sprites.get(champ.icon);
+        ctx.save(); ctx.clip();
+        if (sprite) ctx.drawImage(sprite,x,y,124,124);
+        const gradient = ctx.createLinearGradient(0,y+38,0,y+118);
+        gradient.addColorStop(0,'transparent'); gradient.addColorStop(1,'#08130e');
+        ctx.fillStyle = gradient; ctx.fillRect(x,y,124,124);
+        label(champ.name.split(' · ')[0],x+62,y+91,15,'#fff','center');
+        label('★'.repeat(unit.stars),x+62,y+22,16,'#ffe293','center');
+        ctx.restore();
+      }
+      ctx.strokeStyle = unit ? palette[data.champions[unit.id].cost] : '#597267';
+      ctx.lineWidth = unit ? 3 : 1; ctx.stroke(); ctx.restore();
+      unit?.items.forEach((id,slot) => {
+        const sprite = sprites.get(data.items[id].icon);
+        if (sprite) ctx.drawImage(sprite,x+62-unit.items.length*12+slot*24,y+97,21,21);
+      });
+      if (unit?.core) label('◆',x+62,y+124,14,'#c8ed9c','center');
+    });
+    if (snapshot.augments.length) {
+      label('증강체',1100,644,24);
+      snapshot.augments.slice(0,14).forEach((id,index) => {
+        const sprite = sprites.get(data.augments[id].icon);
+        if (sprite) ctx.drawImage(sprite,1100+index%7*38,665+Math.floor(index/7)*38,31,31);
+      });
+    }
+    label('게임 데이터 및 이미지 © Riot Games',54,795,16,'#9aafa5');
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+    if (!blob) throw Error('PNG encoding failed');
+    const url = URL.createObjectURL(blob);
+    const download = Object.assign(document.createElement('a'), {href:url,download:'TFT-전장-설계소.png'});
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+    toast('전장 이미지를 저장했습니다.');
+  } catch {
+    toast('이미지를 저장하지 못했습니다. 다시 시도해 주세요.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function loadExample() {
+  const next = emptyState();
+  const specs = [
+    [3,'Nasus',['DA_GargoyleStoneplate']],
+    [8,'Thresh',[]],
+    [9,'Galio',[]],
+    [10,'KSante',[]],
+    [14,'Smeech',[]],
+    [15,'Pyke',['DA_HandOfJustice']],
+    [17,'Vladimir',[]],
+    [21,'Jhin',['DA_InfinityEdge','DA_LastWhisper']],
+    [27,'Lucian',[]],
+  ];
+  for (const [slot,name,items] of specs) {
+    next.board[slot] = {id:`DA_${name}19`,stars:2,items,core:name === 'Jhin' || name === 'Nasus'};
+  }
+  selected = null;
+  pendingItem = null;
+  apply(next);
+  toast('예시 조합을 불러왔습니다.');
+}
+
+const actions = {
+  help() {
+    showDialog('사용 방법', `<p>챔피언을 클릭하면 첫 빈 칸에 배치합니다. 지정한 칸에 놓으려면 빈 칸을 먼저 선택하거나 목록에서 드래그하세요.
+      보드 위 챔피언을 서로 바꾸려면 드래그하세요. 챔피언을 선택하고 빈 칸을 눌러 이동할 수도 있습니다.
+      아이템과 증강체는 클릭하거나 드래그해 추가합니다. 오른쪽 클릭으로 제거할 수 있습니다.
+      챔피언을 선택하면 별 등급 변경, 핵심 지정, 상세 확인을 할 수 있습니다.</p>`);
+  },
+  import() {
+    showDialog('조합 불러오기', `<form data-import><label>공유 링크 또는 조합 코드<input name="code" placeholder="https://…/#BB19.…" required></label><p>불러온 조합으로 보드가 바뀝니다.</p><div class="dialog-actions"><button class="primary">불러오기</button></div></form>`);
+  },
+  share() {
+    showDialog('조합 공유', `<label>공유 링크<input readonly data-copy-value value="${escape(shareLink())}"></label><p>챔피언 위치, 별 등급, 아이템과 증강체를 함께 공유합니다.</p><div class="dialog-actions">
+      <button class="primary" data-action="copy-link">링크 복사</button><button data-action="copy-code">조합 코드 복사</button></div>`);
+  },
+  'copy-link'() { copy(shareLink(),'공유 링크를 복사했습니다.'); },
+  'copy-code'() {
+    $('input[data-copy-value]').value = encode(state);
+    copy(encode(state),'조합 코드를 복사했습니다.');
+  },
+  export:exportPng,
+  demo() {
+    if (!state.board.some(Boolean) && !state.augments.length) return loadExample();
+    showDialog('예시 조합 불러오기','<p>현재 전장을 예시 조합으로 바꿉니다.</p><div class="dialog-actions"><button data-action="close">취소</button><button class="primary" data-action="confirm-demo">예시 불러오기</button></div>');
+  },
+  'confirm-demo'() { dialog.close(); loadExample(); },
+  guide() { guide = !guide; renderBoard(); },
+  undo() { changeHistory(undo,redo); },
+  redo() { changeHistory(redo,undo); },
+  reset() {
+    if (!state.augments.length && !state.board.some(Boolean)) return toast('이미 빈 전장입니다.');
+    showDialog('전장 초기화', '<p>배치한 챔피언과 증강체를 모두 제거합니다.</p><div class="dialog-actions"><button data-action="close">취소</button><button class="primary" data-action="confirm-reset">초기화</button></div>');
+  },
+  'confirm-reset'() { dialog.close(); selected = null; pendingItem = null; apply(emptyState()); },
+  close() { dialog.close(); },
+  'cancel-item'() { pendingItem = null; render(); },
+  'remove-unit'() { removeUnit(selected); },
+  'unit-detail'() {
+    const unit = state.board[selected];
+    if (unit) showDialog(data.champions[unit.id].name, details('champions',unit.id,unit.stars));
+  },
+  core() {
+    if (isUnit(selected)) edit(next => { next.board[selected].core = !next.board[selected].core; });
+  },
+  'remove-augment'(element) {
+    dialog.close();
+    edit(next => { next.augments = next.augments.filter(id => id !== element.dataset.key); });
+  },
+  'remove-item'(element) {
+    dialog.close();
+    const {cell,slot} = element.dataset;
+    if (isUnit(Number(cell))) edit(next => { next.board[Number(cell)].items.splice(Number(slot),1); });
+  },
+};
+
+function initEvents() {
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const d = button.dataset;
+    const hex = button.closest('[data-hex]');
+    hideTip();
+    if (d.action && Object.hasOwn(actions,d.action)) return actions[d.action](button);
+    if (!state) return;
+    if (d.tab) return setTab(d.tab);
+    if (d.filter) {
+      filter[activeTab] = d.filter;
+      searches[activeTab] = '';
+      $('#search').value = '';
+      return renderCatalog(false);
+    }
+    if (d.star && isUnit(selected)) return edit(next => { next.board[selected].stars = Number(d.star); });
+    if (d.coreSelect !== undefined) { selected = Number(d.coreSelect); return renderBoard(); }
+    if (d.coreRemove !== undefined) return edit(next => { next.board[Number(d.coreRemove)].core = false; });
+    if (d.augmentRemove) return openDetail(button,true);
+    if ('catalog' in d) {
+      if (d.detail === 'champions') return place(d.key);
+      if (d.detail === 'augments') return addAugment(d.key);
+      if (isUnit(selected)) return equip(selected,d.key);
+      pendingItem = d.key;
+      return render();
+    }
+    if (d.detail === 'traits' || button.classList.contains('mini-item')) return openDetail(button);
+    if (hex) chooseCell(Number(hex.dataset.hex));
+  });
+
+  document.addEventListener('contextmenu', event => {
+    const target = event.target.closest('[data-item-slot],[data-hex],[data-augment-remove],[data-catalog]');
+    if (!target) return;
+    event.preventDefault();
+    hideTip();
+    const d = target.dataset;
+    if (d.itemSlot !== undefined) return edit(next => { next.board[Number(d.cell)].items.splice(Number(d.itemSlot),1); });
+    if (d.hex !== undefined) return removeUnit(Number(d.hex));
+    if (d.augmentRemove) return edit(next => { next.augments = next.augments.filter(id => id !== d.augmentRemove); });
+    if ('catalog' in d) openDetail(target);
+  });
+
+  document.addEventListener('pointerover', event => {
+    const target = event.target.closest('[data-detail]');
+    if (target && !target.contains(event.relatedTarget)) showTip(event,target);
+  });
+  document.addEventListener('pointerout', event => {
+    const target = event.target.closest('[data-detail]');
+    if (target && !target.contains(event.relatedTarget)) hideTip();
+  });
+  document.addEventListener('scroll', hideTip, true);
+  window.addEventListener('resize', hideTip);
+
+  $('#search').addEventListener('input', event => {
+    searches[activeTab] = event.target.value;
+    hideTip();
+    renderCatalog(false);
+  });
+  document.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!event.target.matches('[data-import]')) return;
+    const input = $('input',event.target);
+    try {
+      const next = decode(input.value);
+      selected = null;
+      pendingItem = null;
+      dialog.close();
+      apply(next);
+      toast('조합을 불러왔습니다.');
+    } catch (error) {
+      input.setCustomValidity(error.message);
+      input.reportValidity();
+      input.addEventListener('input', () => input.setCustomValidity(''), {once:true});
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (dialog.open || event.target.matches('input,textarea')) return;
+    if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+      if (event.shiftKey || event.key.toLowerCase() === 'y') actions.redo();
+      else actions.undo();
+    } else if (event.key === 'Delete' && isUnit(selected)) {
+      event.preventDefault();
+      removeUnit(selected);
+    } else if (event.key === 'Escape') {
+      selected = null;
+      pendingItem = null;
+      render();
+    } else if (event.key === 'F2') {
+      const target = event.target.closest('[data-detail]');
+      if (target) { event.preventDefault(); openDetail(target); }
+    }
+  });
+
+  document.addEventListener('dragstart', event => {
+    const target = event.target.closest('[draggable="true"]');
+    if (!target) return;
+    const d = target.dataset;
+    const hex = target.closest('[data-hex]');
+    if (d.itemSlot !== undefined) {
+      dragging = {type:'equipment',id:d.key,index:Number(d.cell),slot:Number(d.itemSlot)};
+    } else if (hex) {
+      const index = Number(hex.dataset.hex);
+      dragging = {type:'unit',index};
+      selected = index;
+      pendingItem = null;
+      markRecommendations();
+    } else if ('catalog' in d) {
+      dragging = {type:d.detail,id:d.key};
+    } else return;
+    hideTip();
+    event.dataTransfer.setData('text/plain',d.key || 'TFT');
+    event.dataTransfer.effectAllowed = 'copyMove';
+  });
+  document.addEventListener('dragover', event => {
+    const target = event.target.closest('[data-hex],[data-drop]');
+    if (!dragging || !target || !accepts(target)) return;
+    event.preventDefault();
+    target.classList.add('is-target');
+    event.dataTransfer.dropEffect = ['unit','equipment'].includes(dragging.type) ? 'move' : 'copy';
+  });
+  document.addEventListener('dragleave', event => {
+    const target = event.target.closest('[data-hex],[data-drop]');
+    if (target && !target.contains(event.relatedTarget)) target.classList.remove('is-target');
+  });
+  document.addEventListener('dragend', endDrag);
+  document.addEventListener('drop', event => {
+    const target = event.target.closest('[data-hex],[data-drop]');
+    if (!dragging || !target || !accepts(target)) return;
+    event.preventDefault();
+    const source = dragging;
+    endDrag();
+    const index = Number(target.dataset.hex);
+    if (target.dataset.drop === 'core') {
+      return edit(next => { next.board[source.index].core = true; });
+    }
+    if (target.dataset.drop === 'augments') return addAugment(source.id);
+    if (source.type === 'unit') return move(source.index,index);
+    if (source.type === 'champions') return place(source.id,index);
+    equip(index,source.id,source.type === 'equipment' ? source : null);
+  });
+  window.addEventListener('hashchange', () => {
+    if (!location.hash.startsWith('#BB19.')) return;
+    try {
+      const next = decode(location.hash);
+      selected = null;
+      pendingItem = null;
+      apply(next);
+    } catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }
+  });
+}
+
+function markRecommendations() {
+  if (!guide || !isUnit(selected)) return;
+  const row = coach(state.board[selected]);
+  document.querySelectorAll('[data-hex]').forEach(tile => {
+    const index = Number(tile.dataset.hex);
+    const recommended = !state.board[index] && (row === 0 ? index < 7 : index >= 14);
+    tile.classList.toggle('suggested',recommended);
+  });
+}
+
+function endDrag() {
+  dragging = null;
+  document.querySelectorAll('.is-target').forEach(target => target.classList.remove('is-target'));
+  renderBoard();
+}
+
+function accepts(target) {
+  const {type} = dragging;
+  if (target.dataset.drop === 'core') return type === 'unit';
+  if (target.dataset.drop === 'augments') return type === 'augments';
+  const cell = state.board[Number(target.dataset.hex)];
+  if (type === 'unit') return true;
+  if (type === 'champions') return !cell;
+  return Boolean(cell) && ['items','equipment'].includes(type);
+}
+
+async function start() {
+  try {
+    const response = await fetch('./data.json');
+    if (!response.ok) throw Error('Data load failed');
+    data = await response.json();
+  } catch {
+    $('#catalog').innerHTML = '<p class="no-results">게임 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>';
+    return;
+  }
+  state = emptyState();
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) state = sanitize(JSON.parse(saved));
+  } catch { toast('저장된 조합을 불러오지 못했습니다.'); }
+  if (location.hash.startsWith('#BB19.')) {
+    try { state = decode(location.hash); }
+    catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }
+  }
+  initEvents();
+  render();
+}
+
+start();

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="TFT 세트 19의 챔피언, 아이템, 증강체로 조합을 만들고 공유하는 배치툴">
+  <title>전장 설계소 · TFT 배치툴</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar">
+      <a href="./" class="brand"><span class="brand-mark" aria-hidden="true">⬡</span><span>전장 설계소<small>TFT BATTLEBOARD</small></span></a>
+      <div class="header-right"><span class="season">세트 19 <i></i> 19.1</span><button class="icon-button" data-action="help" aria-label="사용 방법" title="사용 방법">?</button></div>
+    </div>
+  </header>
+  <main>
+    <section class="page-heading">
+      <div><div class="eyebrow">전략적 팀 전투</div><h1>조합 배치툴</h1><p>챔피언을 배치하고, 아이템과 증강체로 조합을 완성하세요.</p></div>
+      <div class="page-actions">
+        <button data-action="import">불러오기</button><button data-action="export">PNG 저장</button><button class="primary" data-action="share">조합 공유</button>
+      </div>
+    </section>
+    <section class="workspace" aria-label="조합 작업 공간">
+      <section class="field-panel" aria-labelledby="board-heading">
+        <div class="field-toolbar">
+          <div class="field-title"><h2 id="board-heading">전장</h2><span id="unit-count" class="count-pip"></span></div>
+          <div class="field-actions">
+            <button data-action="demo">예시 조합</button>
+            <button data-action="guide" aria-pressed="false">추천 위치</button>
+            <button data-action="undo" class="icon-button" aria-label="실행 취소" title="실행 취소 (Ctrl/⌘ Z)">↶</button>
+            <button data-action="redo" class="icon-button" aria-label="다시 실행" title="다시 실행 (Ctrl/⌘ Shift Z)">↷</button>
+            <button data-action="reset">초기화</button>
+          </div>
+        </div>
+        <div class="battlefield">
+          <div class="field-label"><span>전방</span></div>
+          <div id="board" class="board" aria-label="28칸 전장"></div>
+          <div class="field-label rear"><span>후방</span></div>
+        </div>
+        <div id="board-controls" class="board-controls"></div>
+      </section>
+      <aside class="inspector" aria-label="조합 정보">
+        <section class="inspector-section" id="traits-panel">
+          <div class="section-heading"><h2>특성</h2><span id="trait-count"></span></div>
+          <div id="traits" class="traits-list"></div>
+        </section>
+        <section class="inspector-section" id="core-panel" data-drop="core">
+          <div class="section-heading"><h2>핵심 챔피언</h2><span id="core-count"></span></div>
+          <div id="core"></div>
+        </section>
+        <section class="inspector-section" id="augment-panel" data-drop="augments">
+          <div class="section-heading"><h2>장착한 증강체</h2><span id="augment-count"></span></div>
+          <div id="chosen-augments"></div>
+        </section>
+      </aside>
+    </section>
+    <section class="library" aria-label="라이브러리">
+      <div class="library-top">
+        <div class="library-tabs" role="group" aria-label="목록 선택">
+          <button data-tab="champions" aria-pressed="true">챔피언</button><button data-tab="items" aria-pressed="false">아이템</button><button data-tab="augments" aria-pressed="false">증강체</button>
+        </div>
+        <form class="search" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" autocomplete="off" placeholder="챔피언 또는 특성 검색" aria-label="목록 검색"></form>
+      </div>
+      <div class="library-filters"><div id="filters" class="filters" role="group" aria-label="목록 필터"></div><output id="library-count"></output></div>
+      <div id="catalog" class="catalog"></div>
+    </section>
+    <footer>게임 데이터 및 이미지 © Riot Games <span>·</span> 비공식 팬 도구 <span>·</span> <a href="https://developer.riotgames.com/docs/tft" target="_blank" rel="noopener">Data Dragon</a> <span>·</span> <a href="https://op.gg/ko/tft/tools/team-builder" target="_blank" rel="noopener">데이터 참고</a></footer>
+  </main>
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-button" data-action="close" aria-label="닫기">×</button></div><div id="dialog-body"></div></dialog>
+</body>
+</html>
