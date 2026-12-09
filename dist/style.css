@@ -430,3 +430,22 @@ button.danger:hover{background:#562d3b}
 .build-roll-timing{display:inline-block;color:var(--accent);font-size:13px;margin-bottom:4px}
 .build-advice p{color:var(--muted);font-size:13px;line-height:1.55}
 @media(max-width:620px){.build-advice{grid-template-columns:minmax(0,1fr)}}
+
+.build-materials{margin-top:12px;padding:10px;border:1px solid #364360;border-radius:9px;background:#1b2335}
+.build-materials header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.build-materials h3{font-size:14px}
+.build-materials header button{font-size:12px;padding:4px 8px}
+.build-material-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:5px}
+.build-material{display:grid;grid-template-columns:minmax(0,1fr) 29px;gap:2px}
+.build-material button{min-height:34px;padding:3px 4px}
+.build-material .material-add{display:flex;align-items:center;gap:4px;text-align:left;white-space:normal;line-height:1.25;font-size:11px}
+.material-add img{width:20px;height:20px;flex:none;border-radius:3px}
+.material-add b{margin-left:auto;color:var(--soft);font-size:12px}
+.build-material.has-material .material-add{border-color:#5d9c79;background:#21392f}
+.build-material.has-material .material-add b{color:#acf0bf}
+#build-material-summary{margin-top:7px;color:var(--muted);font-size:12px}
+.build-item-recipe.can-craft{border-color:#64aa80;background:#1b302b}
+.craft-status{display:block;margin:3px 2px 0;color:#efb3a6;font-size:11px;line-height:1.35}
+.build-item-recipe.can-craft .craft-status{color:#acebbd;font-weight:700}
+.build-components .missing-material{color:#efb3a6}
+@media(max-width:430px){.build-material-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

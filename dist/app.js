@@ -31,6 +31,7 @@ let data, state, selected = null, pendingItem = null, dragging = null, guide = f
 let activeTab = 'champions', activeView = 'builds', selectedSummon = null;
 const buildStarters = ['Gnar','Taric','Zoe','Ashe','Renekton','Viego','Olaf'];
 let buildStarter = 'Gnar', buildFilter = 'all', buildRouteId = 'vayne';
+const ownedMaterials = new Map();
 const buildRoutes = [
   {id:'vayne',name:'락 베인',folder:'value',type:'ad',carry:'Vayne',starts:['Gnar','Olaf'],
     tank:'Galio',items:[[['GuinsoosRageblade','RedBuff'],['KrakensFury','Deathblade'],['LastWhisper','GiantSlayer']],
@@ -875,10 +876,55 @@ function stageBoard(route,stage) {
 function buildItemRecipe(key) {
   const id = 'DA_' + key;
   const item = data.items[id];
-  const recipe = item.recipe.map(component => data.items[component]).filter(Boolean);
-  const names = recipe.map(component => component.name).join(' + ');
-  return `<div class="build-item-recipe"><button data-build-item ${attr('items',id)}>${image(item.icon)}<span>${escape(item.name)}</span></button>
-    <span class="build-components" aria-label="조합 재료 ${escape(names)}" title="${escape(names)}">${recipe.map(component => `<span>${image(component.icon)}${escape(component.name)}</span>`).join('<span aria-hidden="true">+</span>')}</span></div>`;
+  const recipe = item.recipe.filter(component => data.items[component]);
+  const names = recipe.map(component => data.items[component].name).join(' + ');
+  return `<div class="build-item-recipe" data-craft-item="${id}"><button data-build-item ${attr('items',id)}>${image(item.icon)}<span>${escape(item.name)}</span></button>
+    <span class="build-components" aria-label="조합 재료 ${escape(names)}" title="${escape(names)}">${recipe.map(id => {
+      const component = data.items[id];
+      return `<span data-craft-component="${id}">${image(component.icon)}${escape(component.name)}</span>`;
+    }).join('<span aria-hidden="true">+</span>')}</span><small class="craft-status"></small></div>`;
+}
+
+function buildMaterialPicker() {
+  const materials = Object.entries(data.items).filter(([,item]) => item.category === 'component');
+  return `<section class="build-materials" aria-labelledby="build-materials-heading">
+    <header><h3 id="build-materials-heading">가진 재료</h3><button data-build-material-reset>초기화</button></header>
+    <div class="build-material-grid">${materials.map(([id,item]) => `<div class="build-material" data-build-material="${id}">
+      <button class="material-add" data-build-material-delta="1" aria-label="${escape(item.name)} 1개 추가" title="${escape(item.name)} 추가">${image(item.icon)}<span>${escape(item.name)}</span><b data-material-count>0</b></button>
+      <button class="material-remove" data-build-material-delta="-1" aria-label="${escape(item.name)} 1개 빼기" title="${escape(item.name)} 빼기">−</button>
+    </div>`).join('')}</div>
+    <p id="build-material-summary" aria-live="polite"></p>
+  </section>`;
+}
+
+function refreshBuildCrafting() {
+  const guide = $('#build-guide');
+  for (const material of guide.querySelectorAll('[data-build-material]')) {
+    const count = ownedMaterials.get(material.dataset.buildMaterial) || 0;
+    $('[data-material-count]',material).textContent = count;
+    $('[data-build-material-delta="-1"]',material).disabled = count === 0;
+    material.classList.toggle('has-material',count > 0);
+  }
+  let available = 0;
+  for (const card of guide.querySelectorAll('[data-craft-item]')) {
+    const components = [...card.querySelectorAll('[data-craft-component]')];
+    const remaining = new Map(ownedMaterials);
+    const missing = [];
+    for (const piece of components) {
+      const id = piece.dataset.craftComponent;
+      const count = remaining.get(id) || 0;
+      piece.classList.toggle('missing-material',count === 0);
+      if (count) remaining.set(id,count-1);
+      else missing.push(data.items[id].name);
+    }
+    const craftable = components.length > 0 && missing.length === 0;
+    card.classList.toggle('can-craft',craftable);
+    $('.craft-status',card).textContent = craftable ? '제작 가능' : `부족 · ${missing.join(' + ')}`;
+    available += Number(craftable);
+  }
+  $('#build-material-summary').textContent = ownedMaterials.size
+    ? `제작 가능 ${available}개 · 각 아이템을 하나씩 만들 때 기준입니다.`
+    : '재료를 누르면 1개 추가됩니다. 같은 재료가 두 개라면 두 번 누르세요.';
 }
 
 function renderBuilds() {
@@ -909,6 +955,7 @@ function renderBuilds() {
     ? '<p class="build-alternative-note">최후의 속삭임 대신 거인 학살자를 쓰려면 다른 기물에 방어력 감소를 챙기세요.</p>'
     : '';
   $('#build-guide').innerHTML = `<header class="build-guide-head"><div><h2>${route.name}</h2><p>${route.note}</p></div></header>
+    ${buildMaterialPicker()}
     <div class="build-advice"><section><h3>추천 아이템과 재료</h3>${loadouts}${shredNote}</section>
       <section><h3>${route.folder === 'reroll' ? '리롤 타이밍' : '전환 리롤 타이밍'}</h3><strong class="build-roll-timing">${timing}</strong><p>${rollNote}</p></section></div>
     <ol class="build-stages">${route.stages.map((stage,index) => {
@@ -927,6 +974,7 @@ function renderBuilds() {
         <div class="build-traits" aria-label="활성 특성">${traits.map(({trait,tier}) => `<span>${image(trait.icon)} ${escape(trait.name)} ${tier.min}</span>`).join('')}</div></li>`;
     }).join('')}</ol>
     <p class="build-footnote">세트 19 연습용 예시 · 기물 수급과 아이템에 따라 전환 시점을 조절하세요.</p>`;
+  refreshBuildCrafting();
 }
 
 function renderPatchSummary(data) {
@@ -1431,6 +1479,20 @@ function initEvents() {
     if (!button) return;
     const d = button.dataset;
     if ('buildItem' in d) return openDetail(button);
+    if ('buildMaterialReset' in d) {
+      ownedMaterials.clear();
+      return refreshBuildCrafting();
+    }
+    if (d.buildMaterialDelta) {
+      const material = button.closest('[data-build-material]');
+      const id = material.dataset.buildMaterial;
+      const count = (ownedMaterials.get(id) || 0) + Number(d.buildMaterialDelta);
+      if (count > 0) ownedMaterials.set(id,count);
+      else ownedMaterials.delete(id);
+      refreshBuildCrafting();
+      if (button.disabled) $('.material-add',material).focus({preventScroll:true});
+      return;
+    }
     if (d.buildStarter || d.buildFilter || d.buildRoute) {
       if (d.buildStarter) { buildStarter = d.buildStarter; buildFilter = 'all'; }
       if (d.buildFilter) buildFilter = d.buildFilter;
