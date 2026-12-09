@@ -449,3 +449,18 @@ button.danger:hover{background:#562d3b}
 .build-item-recipe.can-craft .craft-status{color:#acebbd;font-weight:700}
 .build-components .missing-material{color:#efb3a6}
 @media(max-width:430px){.build-material-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.build-craft-sets{margin-top:10px;border:1px solid #364360;border-radius:9px;background:#1b2335;padding:10px}
+.build-craft-sets h3{font-size:14px;margin-bottom:6px}
+#build-craft-sets>p,#build-craft-sets small{color:var(--muted);font-size:12px}
+#build-craft-sets ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+#build-craft-sets li{border:1px solid var(--line);border-radius:7px;background:var(--panel);min-width:0;padding:7px}
+#build-craft-sets li:first-child{border-color:#5d9c79}
+#build-craft-sets li:first-child>strong{color:#acebbd}
+#build-craft-sets li>strong{font-size:12px;color:var(--ink)}
+.craft-set-items{display:grid;gap:4px;margin:6px 0}
+.craft-set-items>div{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.craft-set-items span{flex-basis:100%;font-size:11px;color:var(--muted)}
+.craft-set-items button{white-space:normal;font-size:11px;padding:2px 4px;text-align:left}
+.craft-set-items img{width:17px;height:17px;border-radius:3px;margin-right:3px}
+@media(max-width:620px){#build-craft-sets ol{grid-template-columns:minmax(0,1fr)}}

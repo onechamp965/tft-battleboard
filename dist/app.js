@@ -897,6 +897,49 @@ function buildMaterialPicker() {
   </section>`;
 }
 
+function suggestCraftingSets(route) {
+  const slots = route.items.flatMap((items,role) => items.map(pair => pair.map((key,index) => ({
+    id:'DA_' + key,role,recommended:index === 0,
+  }))));
+  const sets = [];
+  function choose(slot,remaining,items,recommended) {
+    if (slot === slots.length) {
+      if (items.length) sets.push({items,recommended,remaining});
+      return;
+    }
+    choose(slot+1,remaining,items,recommended);
+    for (const option of slots[slot]) {
+      const recipe = data.items[option.id].recipe;
+      if (!recipe.length) continue;
+      const next = new Map(remaining);
+      for (const id of recipe) next.set(id,(next.get(id) || 0)-1);
+      if (recipe.some(id => next.get(id) < 0)) continue;
+      choose(slot+1,next,[...items,option],recommended + Number(option.recommended));
+    }
+  }
+  choose(0,ownedMaterials,[],0);
+  sets.sort((a,b) => b.items.length-a.items.length || b.recommended-a.recommended);
+  return sets.filter(set => set.items.length === sets[0].items.length).slice(0,3);
+}
+
+function renderCraftingSets() {
+  const result = $('#build-craft-sets');
+  if (!ownedMaterials.size) {
+    result.innerHTML = '<p>가진 재료를 선택하면 함께 만들 수 있는 조합을 보여드립니다.</p>';
+    return;
+  }
+  const route = buildRoutes.find(entry => entry.id === buildRouteId);
+  const sets = suggestCraftingSets(route);
+  result.innerHTML = sets.length ? `<ol>${sets.map(({items,remaining},index) => {
+    const leftovers = [...remaining].filter(([,count]) => count > 0).map(([id,count]) => `${data.items[id].name} ×${count}`);
+    return `<li><strong>${index === 0 ? '우선 조합' : '다른 조합'} · ${items.length}개</strong>
+      <div class="craft-set-items">${[route.carry,route.tank].map((name,role) => {
+        const options = items.filter(item => item.role === role);
+        return options.length ? `<div><span>${escape(buildChampion(name).name)}</span>${options.map(({id}) => `<button data-build-item ${attr('items',id)}>${image(data.items[id].icon)}${escape(data.items[id].name)}</button>`).join('')}</div>` : '';
+      }).join('')}</div><small>남는 재료 · ${leftovers.length ? escape(leftovers.join(', ')) : '없음'}</small></li>`;
+  }).join('')}</ol>` : '<p>이 덱의 추천·대체 목록에서 지금 만들 수 있는 아이템이 없습니다.</p>';
+}
+
 function refreshBuildCrafting() {
   const guide = $('#build-guide');
   for (const material of guide.querySelectorAll('[data-build-material]')) {
@@ -925,6 +968,7 @@ function refreshBuildCrafting() {
   $('#build-material-summary').textContent = ownedMaterials.size
     ? `제작 가능 ${available}개 · 각 아이템을 하나씩 만들 때 기준입니다.`
     : '재료를 누르면 1개 추가됩니다. 같은 재료가 두 개라면 두 번 누르세요.';
+  renderCraftingSets();
 }
 
 function renderBuilds() {
@@ -956,6 +1000,7 @@ function renderBuilds() {
     : '';
   $('#build-guide').innerHTML = `<header class="build-guide-head"><div><h2>${route.name}</h2><p>${route.note}</p></div></header>
     ${buildMaterialPicker()}
+    <section class="build-craft-sets" aria-labelledby="build-craft-sets-heading"><h3 id="build-craft-sets-heading">한 번에 만들 수 있는 조합</h3><div id="build-craft-sets" aria-live="polite"></div></section>
     <div class="build-advice"><section><h3>추천 아이템과 재료</h3>${loadouts}${shredNote}</section>
       <section><h3>${route.folder === 'reroll' ? '리롤 타이밍' : '전환 리롤 타이밍'}</h3><strong class="build-roll-timing">${timing}</strong><p>${rollNote}</p></section></div>
     <ol class="build-stages">${route.stages.map((stage,index) => {
