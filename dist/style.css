@@ -411,12 +411,20 @@ button.danger:hover{background:#562d3b}
 #google-sign-in{display:flex;align-items:center}
 @media(max-width:540px){.header-right .season{display:none}.header-right{flex-wrap:wrap;justify-content:flex-end}.topbar{height:auto;min-height:56px;padding-block:6px}.brand small{display:none}}
 
-.build-advice{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;margin-top:14px}
+.build-advice{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:14px;align-items:start}
 .build-advice section{border:1px solid #364360;border-radius:9px;background:#1b2335;padding:10px;min-width:0}
 .build-advice h3{font-size:14px;margin-bottom:6px}
 .build-loadout + .build-loadout{margin-top:8px}
 .build-loadout h4{font-size:12px;color:var(--muted);margin:0 0 4px}
-.build-item-list{display:flex;flex-wrap:wrap;gap:4px}
+.build-item-list{display:grid;gap:5px}
+.build-recipe-labels,.build-recipe-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.build-recipe-labels{font-size:11px;color:var(--soft);padding-inline:5px}
+.build-item-recipe{min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:4px}
+.build-item-recipe button{width:100%}
+.build-components{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:4px 2px 0;color:var(--muted);font-size:11px}
+.build-components>span{display:inline-flex;align-items:center;gap:2px}
+.build-item-list .build-components img{width:14px;height:14px;border-radius:3px}
+.build-advice .build-alternative-note{font-size:12px;margin-top:7px}
 .build-item-list button{display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:11px;text-align:left;white-space:normal}
 .build-item-list img{width:22px;height:22px;border-radius:4px;flex:none}
 .build-roll-timing{display:inline-block;color:var(--accent);font-size:13px;margin-bottom:4px}
