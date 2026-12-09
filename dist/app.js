@@ -1016,6 +1016,7 @@ function renderInspector() {
   $('#chosen-augments').innerHTML = state.augments.length ? `<div class="chosen">${state.augments.map(id => {
     const augment = data.augments[id];
   renderRecommendedAugments();
+  renderRecommendedAugments();
     return `<button ${attr('augments',id)} data-augment-remove="${id}" aria-label="${escape(augment.name)} 상세 및 제거">${image(augment.icon)}</button>`;
   }).join('')}</div>` : '<div class="empty">증강체를 클릭하거나 여기로 끌어 추가하세요.</div>';
 }
