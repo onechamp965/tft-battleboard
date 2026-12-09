@@ -21,7 +21,6 @@
       <span class="sidebar-title">조합 설계</span>
       <button data-view="builds" aria-current="page" aria-controls="builds-view"><span aria-hidden="true">✦</span> 빌드업 탐색</button>
       <button data-view="board"><span aria-hidden="true">⬡</span> 전장 배치</button>
-      <button data-view="compare" aria-controls="compare-view"><span aria-hidden="true">⇄</span> 8·9레벨 비교</button>
       <button data-view="unlocks"><span aria-hidden="true">◇</span> 스미치 해금</button>
     </div>
     <div class="sidebar-group sidebar-library">
@@ -114,14 +113,6 @@
     </section>
     </section>
     </div>
-    <section id="compare-view" aria-labelledby="view-heading" hidden>
-      <div class="compare-controls">
-        <label for="compare-base">8레벨 기본형<select id="compare-base"></select></label>
-        <label for="compare-upgrade">9레벨 벨류업<select id="compare-upgrade"></select></label>
-      </div>
-      <section id="compare-changes" class="compare-changes" aria-label="조합 차이" aria-live="polite"></section>
-      <div class="compare-boards" id="compare-boards"></div>
-    </section>
     <section id="unlock-view" class="unlock-view" aria-label="스미치 해금 가이드" hidden></section>
     <section id="patch-view" class="patch-view" aria-label="패치 노트" hidden>
       <p id="patch-status" class="patch-status" role="status">라이엇 공식 공지를 확인 중입니다.</p>

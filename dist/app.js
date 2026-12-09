@@ -29,8 +29,6 @@ const tooltip = $('#tooltip');
 const dialog = $('#dialog');
 let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
 let activeTab = 'champions', activeView = 'builds', selectedSummon = null;
-const compareSelection = [null,null];
-let buildComparison = null;
 const buildStarters = ['Gnar','Taric','Zoe','Ashe','Renekton','Viego','Olaf'];
 let buildStarter = 'Gnar', buildFilter = 'all', buildRouteId = 'vayne';
 const buildRoutes = [
@@ -318,10 +316,8 @@ async function reloadAccountBuilds() {
     undo = [];
     redo = [];
     selected = pendingItem = selectedSummon = focusedTrait = null;
-    compareSelection.fill(null);
     dialog.close();
     render();
-    if (activeView === 'compare') renderComparison();
     toast('계정에 저장된 덱을 불러왔습니다.');
   } catch { toast('계정에 저장된 덱을 불러오지 못했습니다.'); }
   finally {
@@ -357,7 +353,6 @@ function importDeviceBuilds() {
   }
   persist();
   render();
-  if (activeView === 'compare') renderComparison();
   toast(`${additions.length}개 덱을 가져왔습니다. 계정에 저장을 눌러 완료하세요.`);
 }
 
@@ -835,93 +830,6 @@ function tilePortrait(unit,piece,recommended = false) {
     ${name ? `<span class="hex-name">${escape(name)}</span>` : recommended ? '<span class="placement-score">추천</span>' : ''}`;
 }
 
-function compareDecks() {
-  const base = exampleBoard();
-  base.board[14] = null;
-  const upgrade = structuredClone(base);
-  upgrade.level = 9;
-  upgrade.board[24] = {id:'DA_MissFortune19',stars:2,items:[],core:false};
-  return [
-    ...plans,
-    ...(buildComparison || []),
-    {id:'example-base', name:'예시 기본형', board:base},
-    {id:'example-upgrade', name:'예시 벨류업', board:upgrade},
-  ];
-}
-
-function compareBoard(plan,traits,changed,mark) {
-  const comp = plan.board;
-  const pieces = summonLayout(comp,traits);
-  const beach = beachCoverage(pieces);
-  const inSlot = new Map(pieces.filter(piece => !piece.overlay).map(piece => [piece.slot,piece]));
-  const spotlight = pieces.find(piece => piece.overlay);
-  const board = boardRows((row,column) => {
-    const slot = row * 7 + column;
-    const unit = comp.board[slot];
-    const piece = inSlot.get(slot);
-    const champ = unit && data.champions[unit.id];
-    const label = champ ? `${champ.name} ${unit.stars}성` : piece?.name;
-    const items = unit?.items || piece?.items || [];
-    return `<div class="hex ${piece ? 'summoned' : ''} ${beach.has(slot) ? 'beach-range' : ''} ${beach.has(slot) && unit ? 'beach-buffed' : ''}" ${piece ? `data-piece-type="${piece.type}"` : ''} style="--cost:${palette[champ?.cost] || (piece ? '#8cbbf2' : '#43536a')}">
-      <span class="hex-hit" ${label ? `role="img" aria-label="${escape(label)}" title="${escape(label)}"` : 'aria-hidden="true"'}>${tilePortrait(unit,piece)}</span>
-      ${changed.has(slot) ? `<span class="compare-marker ${mark}" aria-hidden="true">${mark === 'added' ? '+' : '−'}</span>` : ''}
-      ${items.length ? `<span class="hex-items">${items.map(id => `<span class="mini-item" title="${escape(data.items[id].name)}">${image(data.items[id].icon,data.items[id].name)}</span>`).join('')}</span>` : ''}
-      ${spotlight?.slot === slot ? '<span class="spotlight" title="스포트라이트">✦</span>' : ''}
-    </div>`;
-  });
-  return `<article class="compare-card">
-    <header><h2>${escape(plan.name)} ${deckTypeBadge(plan.type)}</h2><span>${comp.level}레벨 · ${comp.board.filter(Boolean).length}명</span></header>
-    <div class="battlefield"><div class="field-label"><span>전방</span></div><div class="board">${board}</div><div class="field-label rear"><span>후방</span></div></div>
-    <div class="compare-traits" aria-label="활성 특성">${traits.filter(trait => trait.tier).map(({trait,count}) => `<span>${image(trait.icon)} ${escape(trait.name)} ${count}</span>`).join('') || '<span>활성 특성 없음</span>'}</div>
-  </article>`;
-}
-
-function unmatchedSlots(board,other) {
-  const remaining = new Map();
-  other.forEach((unit,slot) => {
-    if (unit && board[slot]?.id !== unit.id) remaining.set(unit.id,(remaining.get(unit.id) || 0) + 1);
-  });
-  return new Set(board.flatMap((unit,slot) => {
-    if (!unit || other[slot]?.id === unit.id) return [];
-    const count = remaining.get(unit.id) || 0;
-    if (!count) return [slot];
-    remaining.set(unit.id,count-1);
-    return [];
-  }));
-}
-
-function renderComparison() {
-  const decks = compareDecks();
-  const selects = [$('#compare-base'),$('#compare-upgrade')];
-  const [base,upgrade] = selects.map((select,index) => {
-    const level = 8 + index;
-    const sample = decks.at(index === 0 ? -2 : -1);
-    const fallback = plans.find(plan => plan.id === activePlanId && plan.board.level === level && plan.board.board.some(Boolean)) ||
-      plans.find(plan => plan.board.level === level && plan.board.board.some(Boolean)) || sample;
-    const chosen = decks.find(plan => plan.id === compareSelection[index]) || fallback;
-    select.innerHTML = `<optgroup label="저장한 전장">${plans.map(plan => `<option value="${escape(plan.id)}">${escape(plan.name)} · ${plan.board.level}레벨 · ${folders[plan.folder]}</option>`).join('')}</optgroup>
-      <optgroup label="비교 예시">${decks.slice(plans.length).map(plan => `<option value="${plan.id}">${escape(plan.name)} · ${plan.board.level}레벨</option>`).join('')}</optgroup>`;
-    select.value = chosen.id;
-    return chosen;
-  });
-  const before = traitSummary(base.board), after = traitSummary(upgrade.board);
-  const removed = unmatchedSlots(base.board.board,upgrade.board.board);
-  const added = unmatchedSlots(upgrade.board.board,base.board.board);
-  const names = (plan,slots) => [...slots].map(slot => data.champions[plan.board.board[slot].id].name).join(', ');
-  const traitChanges = new Map(before.map(({id,trait,tier}) => [id,{name:trait.name,from:tier?.min || 0,to:0}]));
-  for (const {id,trait,tier} of after) {
-    const entry = traitChanges.get(id) || {name:trait.name,from:0};
-    traitChanges.set(id,{...entry,to:tier?.min || 0});
-  }
-  const differences = [...traitChanges.values()].filter(({from,to}) => from !== to);
-  $('#compare-changes').innerHTML = `<div><h2>추가·교체 기물</h2>
-    ${added.size ? `<p class="added"><strong>추가</strong> ${escape(names(upgrade,added))}</p>` : ''}
-    ${removed.size ? `<p class="removed"><strong>제외</strong> ${escape(names(base,removed))}</p>` : ''}
-    ${!added.size && !removed.size ? '<p>추가하거나 제외한 챔피언 없음</p>' : ''}</div>
-    <div><h2>활성 특성 변화</h2>${differences.length ? `<ul>${differences.map(({name,from,to}) => `<li><strong>${escape(name)}</strong> ${from || '미활성'} → ${to || '미활성'}</li>`).join('')}</ul>` : '<p>활성 단계 변화 없음</p>'}</div>`;
-  $('#compare-boards').innerHTML = compareBoard(base,before,removed,'removed') + compareBoard(upgrade,after,added,'added');
-}
-
 const buildUnitId = name => `DA_${name}19`;
 const buildChampion = name => data.champions[buildUnitId(name)];
 
@@ -967,8 +875,7 @@ function renderBuilds() {
     $('#build-guide').innerHTML = '<p class="empty">이 기물의 해당 유형 예시가 없습니다. 전체 보기를 선택해 주세요.</p>';
     return;
   }
-  $('#build-guide').innerHTML = `<header class="build-guide-head"><div><h2>${route.name}</h2><p>${route.note}</p></div>
-    <button data-build-compare="${route.id}">8·9레벨 배치 비교</button></header>
+  $('#build-guide').innerHTML = `<header class="build-guide-head"><div><h2>${route.name}</h2><p>${route.note}</p></div></header>
     <ol class="build-stages">${route.stages.map((stage,index) => {
       const [level,title,note,roster] = stage;
       const units = roster.split(' ');
@@ -982,7 +889,7 @@ function renderBuilds() {
           return `<div class="build-unit${changed.includes(name) ? ' is-added' : ''}" style="--cost:${palette[champ.cost]}">${image(champ.icon)}<span>${escape(champ.name)}</span>${changed.includes(name) ? '<b aria-label="새로 추가">+</b>' : ''}</div>`;
         }).join('')}</div>
         ${removed.length ? `<p class="build-removed">교체 · ${removed.map(name => escape(buildChampion(name).name)).join(', ')}</p>` : ''}
-        <div class="compare-traits" aria-label="활성 특성">${traits.map(({trait,tier}) => `<span>${image(trait.icon)} ${escape(trait.name)} ${tier.min}</span>`).join('')}</div></li>`;
+        <div class="build-traits" aria-label="활성 특성">${traits.map(({trait,tier}) => `<span>${image(trait.icon)} ${escape(trait.name)} ${tier.min}</span>`).join('')}</div></li>`;
     }).join('')}</ol>
     <p class="build-footnote">세트 19 연습용 예시 · 기물 수급과 아이템에 따라 전환 시점을 조절하세요.</p>`;
 }
@@ -1047,10 +954,9 @@ function setView(view) {
   $('#board-view').hidden = view !== 'board';
   $('#unlock-view').hidden = view !== 'unlocks';
   $('#patch-view').hidden = view !== 'patches';
-  $('#compare-view').hidden = view !== 'compare';
   $('.page-heading').hidden = view === 'builds';
-  $('.page-actions').hidden = view === 'patches' || view === 'compare';
-  $('#view-heading').textContent = {board:'전장 배치',compare:'8·9레벨 조합 비교',unlocks:'해금 가이드',patches:'패치 노트'}[view];
+  $('.page-actions').hidden = view === 'patches';
+  $('#view-heading').textContent = {board:'전장 배치',unlocks:'해금 가이드',patches:'패치 노트'}[view];
   for (const button of document.querySelectorAll('.sidebar [data-view]')) {
     if (button.dataset.view === view) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -1060,7 +966,6 @@ function setView(view) {
     checkPatchNotes();
     patchTimer = setInterval(checkPatchNotes,patchRefreshMs);
   }
-  if (view === 'compare') renderComparison();
   if (view === 'builds') renderBuilds();
   renderUnlock();
 }
@@ -1499,28 +1404,15 @@ function initEvents() {
       $(`#builds-view [${attribute}][aria-pressed="true"]`)?.focus({preventScroll:true});
       return;
     }
-    const id = d.buildCompare || d.buildOpen;
-    if (!id) return;
-    const route = buildRoutes.find(entry => entry.id === id);
-    const preview = stage => ({name:`${route.name} · ${stage[0]}레벨`,folder:route.folder,type:route.type,board:stageBoard(route,stage)});
-    if (d.buildOpen) {
-      const stage = route.stages.find(entry => entry[0] === Number(d.buildLevel));
-      const plan = {id:crypto.randomUUID(),...preview(stage)};
-      plans.push(plan);
-      activatePlan(plan);
-      toast('빌드업 예시를 새 전장으로 열었습니다.');
-    } else {
-      buildComparison = route.stages.filter(([level]) => level === 8 || level === 9).map(stage => ({id:`build-${id}-${stage[0]}`,...preview(stage)}));
-      buildComparison.forEach((plan,index) => { compareSelection[index] = plan.id; });
-      setView('compare');
-    }
+    if (!d.buildOpen) return;
+    const route = buildRoutes.find(entry => entry.id === d.buildOpen);
+    const stage = route.stages.find(entry => entry[0] === Number(d.buildLevel));
+    const plan = {id:crypto.randomUUID(),name:`${route.name} · ${stage[0]}레벨`,folder:route.folder,
+      type:route.type,board:stageBoard(route,stage)};
+    plans.push(plan);
+    activatePlan(plan);
+    toast('빌드업 예시를 새 전장으로 열었습니다.');
     window.scrollTo(0,0);
-  });
-  $('#compare-view').addEventListener('change', event => {
-    const index = ['compare-base','compare-upgrade'].indexOf(event.target.id);
-    if (index === -1) return;
-    compareSelection[index] = event.target.value;
-    renderComparison();
   });
   $('#clear-search').addEventListener('click', () => {
     const search = $('#search');
