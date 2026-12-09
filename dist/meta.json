@@ -81,6 +81,1886 @@
         }
       ],
       "tier": "B"
+    },
+    "DA_19_Ahri": {
+      "name": "아리",
+      "pick_rate": 3.5,
+      "win_rate": 45.2,
+      "top_items": [
+        {
+          "item": "DA_EvenshroudRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Deathblade",
+          "rate": 80
+        },
+        {
+          "item": "DA_Consumable_GoldenItemRemover",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_AkaliKDA19": {
+      "name": "아칼리 · K/DA",
+      "pick_rate": 1.3,
+      "win_rate": 45.6,
+      "top_items": [
+        {
+          "item": "DA_Renegade19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_LudensTempest",
+          "rate": 80
+        },
+        {
+          "item": "DA_SunfireCape",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Akali_TrueDamage19": {
+      "name": "아칼리 · True Damage",
+      "pick_rate": 1.8,
+      "win_rate": 45.2,
+      "top_items": [
+        {
+          "item": "DA_Component_TearOfTheGoddess",
+          "rate": 100
+        },
+        {
+          "item": "DA_Consumable_LesserChampionDuplicator",
+          "rate": 80
+        },
+        {
+          "item": "DA_ProtectorsVowRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Alistar19": {
+      "name": "알리스타",
+      "pick_rate": 3.4,
+      "win_rate": 48.4,
+      "top_items": [
+        {
+          "item": "DA_WarmogsArmor",
+          "rate": 100
+        },
+        {
+          "item": "DA_Renegade19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Jazz19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Alune19": {
+      "name": "알룬",
+      "pick_rate": 2.6,
+      "win_rate": 48.5,
+      "top_items": [
+        {
+          "item": "DA_AdaptiveHelm_Radiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_BlueBuffRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_JeweledGauntlet",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Amumu19": {
+      "name": "아무무",
+      "pick_rate": 4.1,
+      "win_rate": 45.9,
+      "top_items": [
+        {
+          "item": "DA_HextechGunbladeRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_NavoriFlickerblade",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Manazane",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Annie19": {
+      "name": "애니",
+      "pick_rate": 5.4,
+      "win_rate": 47.2,
+      "top_items": [
+        {
+          "item": "DA_IllBeats19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_TacticiansCape",
+          "rate": 80
+        },
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Aphelios19": {
+      "name": "아펠리오스",
+      "pick_rate": 2.6,
+      "win_rate": 49.4,
+      "top_items": [
+        {
+          "item": "DA_RedBuffRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_TheIndomitable",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_LargeCritConsumable",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Ashe19": {
+      "name": "애쉬",
+      "pick_rate": 4.8,
+      "win_rate": 46.8,
+      "top_items": [
+        {
+          "item": "DA_TitansResolve_Radiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_ThiefsGlovesRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Aurora19": {
+      "name": "오로라",
+      "pick_rate": 3.4,
+      "win_rate": 49.2,
+      "top_items": [
+        {
+          "item": "DA_Artifact_EternalPact",
+          "rate": 100
+        },
+        {
+          "item": "DA_ZekesHerald",
+          "rate": 80
+        },
+        {
+          "item": "DA_Consumable_ItemRemover",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Bard19": {
+      "name": "바드",
+      "pick_rate": 4.9,
+      "win_rate": 50.9,
+      "top_items": [
+        {
+          "item": "DA_Consumable_LesserChampionDuplicator",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_MogulsMail",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_LargeHPConsumable",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_BaronNashor19": {
+      "name": "내셔 남작",
+      "pick_rate": 0.5,
+      "win_rate": 48.8,
+      "top_items": [
+        {
+          "item": "DA_IonicSpark19_GreaterEncore",
+          "rate": 100
+        },
+        {
+          "item": "DA_Bodyguard19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_LargeAPConsumable",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Braum19": {
+      "name": "브라움",
+      "pick_rate": 4.1,
+      "win_rate": 49.0,
+      "top_items": [
+        {
+          "item": "DA_DrMundo19_UniqueTrait_ContractItem",
+          "rate": 100
+        },
+        {
+          "item": "DA_VoidStaffRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Hullcrusher",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Briar19": {
+      "name": "브라이어",
+      "pick_rate": 4.6,
+      "win_rate": 46.0,
+      "top_items": [
+        {
+          "item": "DA_Deathblade",
+          "rate": 100
+        },
+        {
+          "item": "DA_Bodyguard19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Manager19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Camille19": {
+      "name": "카밀",
+      "pick_rate": 5.4,
+      "win_rate": 50.9,
+      "top_items": [
+        {
+          "item": "DA_Virtuosos19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_SpearOfShojinRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Consumable_ChampionDuplicator",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_DrMundo19": {
+      "name": "문도 박사",
+      "pick_rate": 2.4,
+      "win_rate": 50.1,
+      "top_items": [
+        {
+          "item": "DA_Artifact_GamblersBlade",
+          "rate": 100
+        },
+        {
+          "item": "DA_Consumable_ItemRemover",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_CappaJuice",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Draven19": {
+      "name": "드레이븐",
+      "pick_rate": 5.0,
+      "win_rate": 47.4,
+      "top_items": [
+        {
+          "item": "DA_Artifact_HellfireHatchet",
+          "rate": 100
+        },
+        {
+          "item": "DA_Component_Spatula",
+          "rate": 80
+        },
+        {
+          "item": "DA_SteadfastHeart",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Ekko19": {
+      "name": "에코",
+      "pick_rate": 5.2,
+      "win_rate": 46.9,
+      "top_items": [
+        {
+          "item": "DA_WarmogsArmorRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Pentakill19_PrismaticQuestItem",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_SmallAPConsumable",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Elise19": {
+      "name": "엘리스",
+      "pick_rate": 7.6,
+      "win_rate": 48.9,
+      "top_items": [
+        {
+          "item": "DA_Bard19_UniqueItem",
+          "rate": 100
+        },
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_ZhonyasParadox",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Evelynn19": {
+      "name": "이블린",
+      "pick_rate": 3.9,
+      "win_rate": 48.4,
+      "top_items": [
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 100
+        },
+        {
+          "item": "DA_StrikersFlail",
+          "rate": 80
+        },
+        {
+          "item": "DA_JeweledGauntletRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Ezreal19": {
+      "name": "이즈리얼",
+      "pick_rate": 6.4,
+      "win_rate": 47.4,
+      "top_items": [
+        {
+          "item": "DA_Consumable_ChampionDuplicator",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_ZhonyasParadox",
+          "rate": 80
+        },
+        {
+          "item": "DA_Quicksilver",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Galio19": {
+      "name": "갈리오",
+      "pick_rate": 4.4,
+      "win_rate": 49.5,
+      "top_items": [
+        {
+          "item": "DA_Artifact_SeekersArmguard",
+          "rate": 100
+        },
+        {
+          "item": "DA_BlueBuff",
+          "rate": 80
+        },
+        {
+          "item": "DA_TitansResolve_Radiant",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Garen19": {
+      "name": "가렌",
+      "pick_rate": 2.5,
+      "win_rate": 49.1,
+      "top_items": [
+        {
+          "item": "DA_SunfireCape_Radiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_HellfireHatchet",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_LesserEncore",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Gnar19": {
+      "name": "나르",
+      "pick_rate": 6.6,
+      "win_rate": 51.0,
+      "top_items": [
+        {
+          "item": "DA_RanduinsOmen",
+          "rate": 100
+        },
+        {
+          "item": "DA_DemonVision19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_SpearOfShojin",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Gragas19": {
+      "name": "그라가스",
+      "pick_rate": 6.3,
+      "win_rate": 45.1,
+      "top_items": [
+        {
+          "item": "DA_Artifact_SilvermereDawn",
+          "rate": 100
+        },
+        {
+          "item": "DA_DrMundo19_UniqueTrait_ContractItem",
+          "rate": 80
+        },
+        {
+          "item": "DA_RedBuffRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Graves19": {
+      "name": "그레이브즈",
+      "pick_rate": 3.7,
+      "win_rate": 49.6,
+      "top_items": [
+        {
+          "item": "DA_Hitmaker19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_SeekersArmguard",
+          "rate": 80
+        },
+        {
+          "item": "DA_GiantSlayer_Radiant",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Gwen19": {
+      "name": "그웬",
+      "pick_rate": 1.9,
+      "win_rate": 47.7,
+      "top_items": [
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 100
+        },
+        {
+          "item": "DA_ProtectorsVow",
+          "rate": 80
+        },
+        {
+          "item": "DA_Choreographer19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Illaoi19": {
+      "name": "일라오이",
+      "pick_rate": 5.6,
+      "win_rate": 45.6,
+      "top_items": [
+        {
+          "item": "DA_TitansResolve_Radiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_GlitterBomb19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Virtuosos19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Janna19": {
+      "name": "잔나",
+      "pick_rate": 2.0,
+      "win_rate": 46.2,
+      "top_items": [
+        {
+          "item": "DA_IonicSpark19_LargeASConsumable",
+          "rate": 100
+        },
+        {
+          "item": "DA_Bodyguard19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Reforger",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Jax19": {
+      "name": "잭스",
+      "pick_rate": 6.5,
+      "win_rate": 50.5,
+      "top_items": [
+        {
+          "item": "DA_AdaptiveHelm",
+          "rate": 100
+        },
+        {
+          "item": "DA_Swiftstriker19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Heartsteel19_PrismaticQuestItem",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Jhin19": {
+      "name": "진",
+      "pick_rate": 3.2,
+      "win_rate": 45.7,
+      "top_items": [
+        {
+          "item": "DA_IonicSpark19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_GuinsoosRagebladeRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_CrownguardRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Jinx19": {
+      "name": "징크스",
+      "pick_rate": 2.3,
+      "win_rate": 50.3,
+      "top_items": [
+        {
+          "item": "DA_Artifact_LichBane",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_LightshieldCrest",
+          "rate": 80
+        },
+        {
+          "item": "DA_NashorsToothRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_KSante19": {
+      "name": "크산테",
+      "pick_rate": 5.0,
+      "win_rate": 50.9,
+      "top_items": [
+        {
+          "item": "DA_RedBuff",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_TitanicHydra",
+          "rate": 80
+        },
+        {
+          "item": "DA_ZZRotPortal",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Kaisa19": {
+      "name": "카이사",
+      "pick_rate": 4.4,
+      "win_rate": 48.3,
+      "top_items": [
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 100
+        },
+        {
+          "item": "DA_RanduinsOmen",
+          "rate": 80
+        },
+        {
+          "item": "DA_TacticiansCrown",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Karthus19": {
+      "name": "카서스",
+      "pick_rate": 5.4,
+      "win_rate": 46.3,
+      "top_items": [
+        {
+          "item": "DA_Reforger",
+          "rate": 100
+        },
+        {
+          "item": "DA_Component_NegatronCloak",
+          "rate": 80
+        },
+        {
+          "item": "DA_HandOfJustice",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Katarina19": {
+      "name": "카타리나",
+      "pick_rate": 6.6,
+      "win_rate": 49.0,
+      "top_items": [
+        {
+          "item": "DA_IonicSpark19_LargeASConsumable",
+          "rate": 100
+        },
+        {
+          "item": "DA_KDA19_PrismaticQuestItem",
+          "rate": 80
+        },
+        {
+          "item": "DA_RabadonsDeathcap",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Kayle19": {
+      "name": "케일",
+      "pick_rate": 3.1,
+      "win_rate": 46.5,
+      "top_items": [
+        {
+          "item": "DA_Artifact_HellfireHatchet",
+          "rate": 100
+        },
+        {
+          "item": "DA_HextechGunbladeRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_AegisOfDawn",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Kayn19": {
+      "name": "케인",
+      "pick_rate": 7.0,
+      "win_rate": 46.4,
+      "top_items": [
+        {
+          "item": "DA_Consumable_ChampionDuplicator",
+          "rate": 100
+        },
+        {
+          "item": "DA_AdaptiveHelm_Radiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Hullcrusher",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Kennen19": {
+      "name": "케넨",
+      "pick_rate": 7.2,
+      "win_rate": 45.4,
+      "top_items": [
+        {
+          "item": "DA_Artifact_HorizonFocus",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_CappaJuice",
+          "rate": 80
+        },
+        {
+          "item": "DA_Heavenscale19_HeavenlyPrayer",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Kobuko19": {
+      "name": "코부코",
+      "pick_rate": 5.9,
+      "win_rate": 46.4,
+      "top_items": [
+        {
+          "item": "TFT_Emblem_CHANGEME",
+          "rate": 100
+        },
+        {
+          "item": "DA_NashorsToothRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Component_Spatula",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_LeeSin19": {
+      "name": "리 신",
+      "pick_rate": 2.1,
+      "win_rate": 49.3,
+      "top_items": [
+        {
+          "item": "DA_SteadfastHeartRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_SteraksGage",
+          "rate": 80
+        },
+        {
+          "item": "DA_MorellonomiconRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Leona19": {
+      "name": "레오나",
+      "pick_rate": 2.7,
+      "win_rate": 47.8,
+      "top_items": [
+        {
+          "item": "DA_IonicSpark19_SmallHPConsumable",
+          "rate": 100
+        },
+        {
+          "item": "DA_Component_FryingPan",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Mittens",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Lillia19": {
+      "name": "릴리아",
+      "pick_rate": 6.0,
+      "win_rate": 47.6,
+      "top_items": [
+        {
+          "item": "DA_JeweledGauntlet",
+          "rate": 100
+        },
+        {
+          "item": "DA_IonicSparkRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_MasterworkUpgrade",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Locke19": {
+      "name": "로크",
+      "pick_rate": 3.9,
+      "win_rate": 45.3,
+      "top_items": [
+        {
+          "item": "DA_WarmogsArmorRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_VoidStaffRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_MogulsMail",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Lucian19": {
+      "name": "루시안",
+      "pick_rate": 4.7,
+      "win_rate": 49.4,
+      "top_items": [
+        {
+          "item": "DA_Artifact_RapidFireCannon",
+          "rate": 100
+        },
+        {
+          "item": "DA_DeathbladeRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Component_GiantsBelt",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Lulu19": {
+      "name": "룰루",
+      "pick_rate": 5.0,
+      "win_rate": 47.7,
+      "top_items": [
+        {
+          "item": "DA_JeweledGauntlet",
+          "rate": 100
+        },
+        {
+          "item": "DA_Component_BFSword",
+          "rate": 80
+        },
+        {
+          "item": "DA_Frontman19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Lux19": {
+      "name": "럭스",
+      "pick_rate": 5.5,
+      "win_rate": 50.2,
+      "top_items": [
+        {
+          "item": "DA_Artifact_InfinityForce",
+          "rate": 100
+        },
+        {
+          "item": "DA_KrakensFury",
+          "rate": 80
+        },
+        {
+          "item": "DA_ScissorSalvager",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Malzahar19": {
+      "name": "말자하",
+      "pick_rate": 3.6,
+      "win_rate": 48.9,
+      "top_items": [
+        {
+          "item": "DA_Reforger",
+          "rate": 100
+        },
+        {
+          "item": "DA_ArchangelsStaff",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Manazane",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Mel19": {
+      "name": "멜",
+      "pick_rate": 4.1,
+      "win_rate": 50.1,
+      "top_items": [
+        {
+          "item": "DA_BrambleVest",
+          "rate": 100
+        },
+        {
+          "item": "DA_IonicSpark19_SmallHPConsumable",
+          "rate": 80
+        },
+        {
+          "item": "DA_NashorsToothRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_MissFortune19": {
+      "name": "미스 포츈",
+      "pick_rate": 2.0,
+      "win_rate": 50.2,
+      "top_items": [
+        {
+          "item": "DA_Artifact_GoldCollector",
+          "rate": 100
+        },
+        {
+          "item": "DA_BrambleVest",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_LargeHPConsumable",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Mordekaiser19": {
+      "name": "모데카이저",
+      "pick_rate": 1.0,
+      "win_rate": 47.3,
+      "top_items": [
+        {
+          "item": "DA_LastWhisperRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_GargoyleStoneplate_Radiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_JeweledGauntlet",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Nasus19": {
+      "name": "나서스",
+      "pick_rate": 6.0,
+      "win_rate": 49.4,
+      "top_items": [
+        {
+          "item": "DA_SpearOfShojinRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_ZekesHerald",
+          "rate": 80
+        },
+        {
+          "item": "DA_NashorsToothRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Neeko19": {
+      "name": "니코",
+      "pick_rate": 6.1,
+      "win_rate": 46.8,
+      "top_items": [
+        {
+          "item": "DA_Artifact_GamblersBlade",
+          "rate": 100
+        },
+        {
+          "item": "DA_SteraksGageRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Reforger",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Nidalee19": {
+      "name": "니달리",
+      "pick_rate": 1.1,
+      "win_rate": 46.9,
+      "top_items": [
+        {
+          "item": "DA_Artifact_Fishbones",
+          "rate": 100
+        },
+        {
+          "item": "DA_StrikersFlail",
+          "rate": 80
+        },
+        {
+          "item": "DA_Mosher19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Nunu19": {
+      "name": "누누와 윌럼프",
+      "pick_rate": 2.0,
+      "win_rate": 50.1,
+      "top_items": [
+        {
+          "item": "DA_BlueBuffRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_GamblersBlade",
+          "rate": 80
+        },
+        {
+          "item": "DA_Quicksilver",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Olaf19": {
+      "name": "올라프",
+      "pick_rate": 6.0,
+      "win_rate": 46.1,
+      "top_items": [
+        {
+          "item": "DA_SunfireCape_Radiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_HorizonFocus",
+          "rate": 80
+        },
+        {
+          "item": "DA_Heartsteel19_Selector1",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Pyke19": {
+      "name": "파이크",
+      "pick_rate": 2.7,
+      "win_rate": 47.4,
+      "top_items": [
+        {
+          "item": "DA_SteadfastHeart",
+          "rate": 100
+        },
+        {
+          "item": "DA_DeathbladeRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_SteraksGageRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Qiyana19": {
+      "name": "키아나",
+      "pick_rate": 5.8,
+      "win_rate": 48.7,
+      "top_items": [
+        {
+          "item": "DA_Jazz19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_ZZRotPortal",
+          "rate": 80
+        },
+        {
+          "item": "DA_StrikersFlail",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Rakan19": {
+      "name": "라칸",
+      "pick_rate": 0.5,
+      "win_rate": 46.9,
+      "top_items": [
+        {
+          "item": "DA_DragonsClawRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Component_RecurveBow",
+          "rate": 80
+        },
+        {
+          "item": "TFT_Emblem_CHANGEME",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Rell19": {
+      "name": "렐",
+      "pick_rate": 2.4,
+      "win_rate": 46.4,
+      "top_items": [
+        {
+          "item": "DA_IonicSpark19_SmallAPConsumable",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_VoidGauntlet",
+          "rate": 80
+        },
+        {
+          "item": "TFT_Emblem_CHANGEME",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_RenataGlasc19": {
+      "name": "레나타 글라스크",
+      "pick_rate": 5.9,
+      "win_rate": 47.7,
+      "top_items": [
+        {
+          "item": "DA_Artifact_Hullcrusher",
+          "rate": 100
+        },
+        {
+          "item": "DA_Arcanist19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_LuckyItemChest",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Renekton19": {
+      "name": "레넥톤",
+      "pick_rate": 5.8,
+      "win_rate": 48.4,
+      "top_items": [
+        {
+          "item": "DA_Artifact_MogulsMail",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_Hullcrusher",
+          "rate": 80
+        },
+        {
+          "item": "DA_RedBuffRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Samira19": {
+      "name": "사미라",
+      "pick_rate": 5.0,
+      "win_rate": 46.6,
+      "top_items": [
+        {
+          "item": "DA_InfinityEdge",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_HorizonFocus",
+          "rate": 80
+        },
+        {
+          "item": "DA_Deathblade",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Senna19": {
+      "name": "세나",
+      "pick_rate": 4.1,
+      "win_rate": 45.9,
+      "top_items": [
+        {
+          "item": "DA_Renegade19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_GuinsoosRageblade",
+          "rate": 80
+        },
+        {
+          "item": "DA_TacticiansShield",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Seraphine19_Indie": {
+      "name": "세라핀",
+      "pick_rate": 6.6,
+      "win_rate": 49.8,
+      "top_items": [
+        {
+          "item": "DA_RanduinsOmen",
+          "rate": 100
+        },
+        {
+          "item": "DA_Arcanist19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "TFT_Consumable_ChampionDuplicator_I",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_Sett19": {
+      "name": "세트",
+      "pick_rate": 7.4,
+      "win_rate": 46.8,
+      "top_items": [
+        {
+          "item": "DA_ZekesHerald",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_NavoriFlickerblade",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_WitsEnd",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Shyvana19": {
+      "name": "쉬바나",
+      "pick_rate": 2.7,
+      "win_rate": 50.3,
+      "top_items": [
+        {
+          "item": "DA_SpearOfShojin",
+          "rate": 100
+        },
+        {
+          "item": "DA_BlueBuff",
+          "rate": 80
+        },
+        {
+          "item": "DA_Evenshroud",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Smeech19": {
+      "name": "스미치",
+      "pick_rate": 0.5,
+      "win_rate": 46.3,
+      "top_items": [
+        {
+          "item": "DA_Hitmaker19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_Component_RecurveBow",
+          "rate": 80
+        },
+        {
+          "item": "DA_TrueDamage19_PrismaticQuestItem",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Sona19": {
+      "name": "소나",
+      "pick_rate": 0.5,
+      "win_rate": 48.0,
+      "top_items": [
+        {
+          "item": "DA_DemonVision19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_ForbiddenIdol",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Manazane",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Swain19": {
+      "name": "스웨인",
+      "pick_rate": 4.7,
+      "win_rate": 50.0,
+      "top_items": [
+        {
+          "item": "DA_Artifact_EternalPact",
+          "rate": 100
+        },
+        {
+          "item": "DA_AdaptiveHelm",
+          "rate": 80
+        },
+        {
+          "item": "DA_HextechGunblade",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Syndra19": {
+      "name": "신드라",
+      "pick_rate": 4.9,
+      "win_rate": 48.8,
+      "top_items": [
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 100
+        },
+        {
+          "item": "DA_Bodyguard19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_KrakensFury",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Taliyah19": {
+      "name": "탈리야",
+      "pick_rate": 2.1,
+      "win_rate": 47.6,
+      "top_items": [
+        {
+          "item": "DA_Arcanist19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_SeekersArmguard",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_InfinityForce",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Taric19": {
+      "name": "타릭",
+      "pick_rate": 7.7,
+      "win_rate": 49.1,
+      "top_items": [
+        {
+          "item": "DA_BloodthirsterRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Renegade19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Dawncore",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Teemo19": {
+      "name": "티모",
+      "pick_rate": 2.7,
+      "win_rate": 48.5,
+      "top_items": [
+        {
+          "item": "DA_Bloodthirster",
+          "rate": 100
+        },
+        {
+          "item": "DA_Juggernaut19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_TitanicHydra",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Thresh19": {
+      "name": "쓰레쉬",
+      "pick_rate": 2.3,
+      "win_rate": 47.2,
+      "top_items": [
+        {
+          "item": "DA_Artifact_DeathsDefiance",
+          "rate": 100
+        },
+        {
+          "item": "DA_IonicSpark",
+          "rate": 80
+        },
+        {
+          "item": "DA_Component_SparringGloves",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Tibbers19": {
+      "name": "티버",
+      "pick_rate": 4.8,
+      "win_rate": 49.0,
+      "top_items": [
+        {
+          "item": "DA_InfinityEdgeRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_SpiritVisage",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_SmallHPConsumable",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Tristana19": {
+      "name": "트리스타나",
+      "pick_rate": 6.5,
+      "win_rate": 49.5,
+      "top_items": [
+        {
+          "item": "DA_Crownguard",
+          "rate": 100
+        },
+        {
+          "item": "DA_Bodyguard19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Choreographer19_Emblem",
+          "rate": 60
+        }
+      ],
+      "tier": "B"
+    },
+    "DA_TwistedFate19": {
+      "name": "트위스티드 페이트",
+      "pick_rate": 2.8,
+      "win_rate": 45.1,
+      "top_items": [
+        {
+          "item": "DA_HextechGunblade",
+          "rate": 100
+        },
+        {
+          "item": "DA_IonicSparkRadiant",
+          "rate": 80
+        },
+        {
+          "item": "TFT_Emblem_CHANGEME",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Varus19": {
+      "name": "바루스",
+      "pick_rate": 7.5,
+      "win_rate": 49.9,
+      "top_items": [
+        {
+          "item": "DA_EdgeOfNightRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_BlueBuffRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_RapidFireCannon",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Vayne19": {
+      "name": "베인",
+      "pick_rate": 3.0,
+      "win_rate": 45.2,
+      "top_items": [
+        {
+          "item": "DA_Morellonomicon",
+          "rate": 100
+        },
+        {
+          "item": "DA_Consumable_ChampionDuplicator",
+          "rate": 80
+        },
+        {
+          "item": "DA_Component_NegatronCloak",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Vi19": {
+      "name": "바이",
+      "pick_rate": 2.6,
+      "win_rate": 47.8,
+      "top_items": [
+        {
+          "item": "DA_GuinsoosRagebladeRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_Consumable_ItemRemover",
+          "rate": 80
+        },
+        {
+          "item": "DA_Consumable_GoldenItemRemover",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Viego19": {
+      "name": "비에고",
+      "pick_rate": 3.4,
+      "win_rate": 46.2,
+      "top_items": [
+        {
+          "item": "DA_Heavenscale19_HeavenlyPrayer",
+          "rate": 100
+        },
+        {
+          "item": "DA_Frontman19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_HorizonFocus",
+          "rate": 60
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_Vladimir19": {
+      "name": "블라디미르",
+      "pick_rate": 2.9,
+      "win_rate": 46.7,
+      "top_items": [
+        {
+          "item": "DA_VoidStaff",
+          "rate": 100
+        },
+        {
+          "item": "DA_Quicksilver",
+          "rate": 80
+        },
+        {
+          "item": "DA_IonicSpark19_SmallASConsumable",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Wukong19": {
+      "name": "오공",
+      "pick_rate": 3.6,
+      "win_rate": 50.1,
+      "top_items": [
+        {
+          "item": "DA_Heavenscale19_HeavenlyPrayer",
+          "rate": 100
+        },
+        {
+          "item": "DA_Artifact_BlightingJewel",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_SilvermereDawn",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Xayah19": {
+      "name": "자야",
+      "pick_rate": 4.0,
+      "win_rate": 46.6,
+      "top_items": [
+        {
+          "item": "DA_SteraksGageRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_Dawncore",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Yasuo19": {
+      "name": "야스오",
+      "pick_rate": 2.4,
+      "win_rate": 47.6,
+      "top_items": [
+        {
+          "item": "DA_HandOfJusticeRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_KDA19_Emblem",
+          "rate": 80
+        },
+        {
+          "item": "DA_TacticiansCrown",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Yone19": {
+      "name": "요네",
+      "pick_rate": 4.2,
+      "win_rate": 45.7,
+      "top_items": [
+        {
+          "item": "DA_SteraksGage",
+          "rate": 100
+        },
+        {
+          "item": "DA_Component_FryingPan",
+          "rate": 80
+        },
+        {
+          "item": "DA_DragonsClaw",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Yorick19": {
+      "name": "요릭",
+      "pick_rate": 2.3,
+      "win_rate": 47.6,
+      "top_items": [
+        {
+          "item": "DA_RabadonsDeathcap_Radiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_RedBuffRadiant",
+          "rate": 80
+        },
+        {
+          "item": "TFT_Emblem_CHANGEME",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Yunara19": {
+      "name": "유나라",
+      "pick_rate": 6.2,
+      "win_rate": 47.6,
+      "top_items": [
+        {
+          "item": "TFT_Consumable_ChampionDuplicator_I",
+          "rate": 100
+        },
+        {
+          "item": "DA_Heavenscale19_HeavenlyPrayer",
+          "rate": 80
+        },
+        {
+          "item": "DA_TitansResolve",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Yuumi19": {
+      "name": "유미",
+      "pick_rate": 2.8,
+      "win_rate": 50.1,
+      "top_items": [
+        {
+          "item": "DA_GlitterBomb19_Emblem",
+          "rate": 100
+        },
+        {
+          "item": "DA_ProtectorsVowRadiant",
+          "rate": 80
+        },
+        {
+          "item": "DA_HandOfJustice",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Zac19": {
+      "name": "자크",
+      "pick_rate": 3.5,
+      "win_rate": 47.0,
+      "top_items": [
+        {
+          "item": "DA_GiantSlayer_Radiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_SpearOfShojin",
+          "rate": 80
+        },
+        {
+          "item": "DA_Artifact_TitanicHydra",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Zeri19": {
+      "name": "제리",
+      "pick_rate": 1.4,
+      "win_rate": 49.0,
+      "top_items": [
+        {
+          "item": "DA_IonicSpark19_LargeHPConsumable",
+          "rate": 100
+        },
+        {
+          "item": "DA_Heartsteel19_Selector2",
+          "rate": 80
+        },
+        {
+          "item": "DA_ChaliceOfPower",
+          "rate": 60
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_Ziggs19": {
+      "name": "직스",
+      "pick_rate": 7.0,
+      "win_rate": 46.8,
+      "top_items": [
+        {
+          "item": "DA_ScissorSalvager",
+          "rate": 100
+        },
+        {
+          "item": "DA_AdaptiveHelm",
+          "rate": 80
+        },
+        {
+          "item": "DA_GuinsoosRageblade",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
+    },
+    "DA_Zoe19": {
+      "name": "조이",
+      "pick_rate": 6.4,
+      "win_rate": 47.6,
+      "top_items": [
+        {
+          "item": "DA_SteraksGageRadiant",
+          "rate": 100
+        },
+        {
+          "item": "DA_TacticiansCrown",
+          "rate": 80
+        },
+        {
+          "item": "DA_WarmogsArmorRadiant",
+          "rate": 60
+        }
+      ],
+      "tier": "C"
     }
   }
 }
