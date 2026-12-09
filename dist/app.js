@@ -31,7 +31,7 @@ let data, state, selected = null, pendingItem = null, dragging = null, guide = f
 let activeTab = 'champions', activeView = 'builds', selectedSummon = null;
 const buildStarters = ['Gnar','Taric','Zoe','Ashe','Renekton','Viego','Olaf'];
 let buildStarter = 'Gnar', buildFilter = 'all', buildRouteId = 'vayne';
-const ownedMaterials = new Map();
+let ownedMaterials = new Map();
 const buildRoutes = [
   {id:'vayne',name:'락 베인',folder:'value',type:'ad',carry:'Vayne',starts:['Gnar','Olaf'],
     tank:'Galio',items:[[['GuinsoosRageblade','RedBuff'],['KrakensFury','Deathblade'],['LastWhisper','GiantSlayer']],
@@ -1539,10 +1539,13 @@ function initEvents() {
     const d = button.dataset;
     if ('buildItem' in d) return openDetail(button);
     if ('equipCraftSet' in d) {
+      if (activeView !== 'builds') return;
       const route = buildRoutes.find(entry => entry.id === buildRouteId);
       const set = suggestCraftingSets(route)[Number(d.equipCraftSet)];
       const stage = route.stages.find(([level]) => level === (route.rerollLevel || 8));
-      if (set && stage) openBuildStage(route,stage,set.items);
+      if (!set || !stage) return;
+      openBuildStage(route,stage,set.items);
+      ownedMaterials = new Map([...set.remaining].filter(([,count]) => count > 0));
       return;
     }
     if ('buildMaterialReset' in d) {
