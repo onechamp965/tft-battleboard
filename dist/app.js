@@ -145,6 +145,7 @@ function persist() {
   currentPlan().board = state;
   if (cloudAccount) {
     refreshAccountButton();
+    persistCraftState();
     return;
   }
   try {
@@ -152,6 +153,7 @@ function persist() {
   } catch {
     toast('브라우저 저장 공간을 사용할 수 없어 전장을 기기에 저장하지 못했습니다.');
   }
+  persistCraftState();
 }
 
 function currentPlan() {
@@ -194,6 +196,48 @@ function loadPlans(saved) {
 
 const serializeBuilds = () => boardJSON({activePlanId,plans});
 const unsavedAccountBuilds = () => cloudAccount && serializeBuilds() !== cloudAccount.saved;
+const craftStorageKey = () => 'tft-craft-state-set19-v1:' + (cloudAccount?.scope || 'guest');
+
+function craftRecords() {
+  return plans.flatMap(plan => {
+    const marks = plan.board.board.flatMap((unit,index) => unit?.craftedSlots?.some(Boolean) ? [[index,unit.craftedSlots]] : []);
+    return marks.length ? [{id:plan.id,board:boardJSON(plan.board),marks}] : [];
+  });
+}
+
+function restoreCraftRecords(records) {
+  const byPlan = new Map((Array.isArray(records) ? records : []).filter(record => record && typeof record.id === 'string').map(record => [record.id,record]));
+  for (const plan of plans) {
+    const record = byPlan.get(plan.id);
+    if (!record || record.board !== boardJSON(plan.board) || !Array.isArray(record.marks)) continue;
+    for (const mark of record.marks) {
+      if (!Array.isArray(mark)) continue;
+      const [index,slots] = mark;
+      const unit = Number.isInteger(index) && plan.board.board[index];
+      if (unit && Array.isArray(slots)) unit.craftedSlots = unit.items.map((_,slot) => slots[slot] === true);
+    }
+  }
+}
+
+function persistCraftState() {
+  try {
+    const draft = unsavedAccountBuilds() ? serializeBuilds() : null;
+    const saved = {materials:[...ownedMaterials],records:craftRecords(),revision:cloudAccount?.revision ?? null,draft};
+    if (draft || saved.materials.length || saved.records.length) localStorage.setItem(craftStorageKey(),JSON.stringify(saved));
+    else localStorage.removeItem(craftStorageKey());
+  } catch { toast('브라우저 저장 공간에 재료와 제작 기록을 저장하지 못했습니다.'); }
+}
+
+function restoreCraftState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(craftStorageKey()) || 'null');
+    if (!saved) return;
+    if (Array.isArray(saved.materials)) ownedMaterials = new Map(saved.materials.filter(entry => Array.isArray(entry) &&
+      data.items[entry[0]]?.category === 'component' && Number.isSafeInteger(entry[1]) && entry[1] > 0));
+    if (cloudAccount && saved.draft && saved.revision === cloudAccount.revision) loadPlans(JSON.parse(saved.draft));
+    restoreCraftRecords(saved.records);
+  } catch { /* The saved account or device decks remain usable. */ }
+}
 
 function warnUnsavedAccountBuilds(event) {
   event.preventDefault();
@@ -309,6 +353,7 @@ async function saveAccountBuilds() {
     const result = await response.json();
     cloudAccount.revision = result.revision;
     cloudAccount.saved = snapshot;
+    persistCraftState();
     toast('계정에 덱을 저장했습니다.');
   } catch { toast('계정에 저장하지 못했습니다. 다시 시도해 주세요.'); }
   finally {
@@ -327,9 +372,12 @@ async function reloadAccountBuilds() {
     const {builds,revision,scope} = await readAccountBuilds();
     if (scope !== cloudAccount.scope) return toast('로그인 계정이 바뀌었습니다. 새로고침해 주세요.');
     if (started !== serializeBuilds()) return toast('작업 중인 변경이 있습니다. 다시 불러오려면 한 번 더 눌러 주세요.');
+    const records = craftRecords();
     loadPlans(builds);
+    restoreCraftRecords(records);
     cloudAccount.revision = revision;
     cloudAccount.saved = serializeBuilds();
+    persistCraftState();
     histories.clear();
     undo = [];
     redo = [];
@@ -900,8 +948,9 @@ function stageBoard(route,stage) {
   return board;
 }
 
-function openBuildStage(route,stage,items = []) {
+function openBuildStage(route,stage,craftSet = null) {
   const board = stageBoard(route,stage);
+  const items = craftSet?.items || [];
   for (const {id,role} of items) {
     const champion = buildUnitId(role === 0 ? route.carry : route.tank);
     const unit = board.board.find(unit => unit?.id === champion);
@@ -909,6 +958,7 @@ function openBuildStage(route,stage,items = []) {
     (unit.craftedSlots ||= []).push(true);
   }
   const plan = {id:crypto.randomUUID(),name:`${route.name} · ${stage[0]}레벨`,folder:route.folder,type:route.type,board};
+  if (craftSet) ownedMaterials = new Map([...craftSet.remaining].filter(([,count]) => count > 0));
   plans.push(plan);
   activatePlan(plan);
   toast(items.length ? `아이템 ${items.length}개를 장착한 새 전장을 열었습니다.` : '빌드업 예시를 새 전장으로 열었습니다.');
@@ -1583,12 +1633,12 @@ function initEvents() {
       const set = suggestCraftingSets(route)[Number(d.equipCraftSet)];
       const stage = route.stages.find(([level]) => level === (route.rerollLevel || 8));
       if (!set || !stage) return;
-      openBuildStage(route,stage,set.items);
-      ownedMaterials = new Map([...set.remaining].filter(([,count]) => count > 0));
+      openBuildStage(route,stage,set);
       return;
     }
     if ('buildMaterialReset' in d) {
       ownedMaterials.clear();
+      persistCraftState();
       return refreshBuildCrafting();
     }
     if (d.buildMaterialDelta) {
@@ -1597,6 +1647,7 @@ function initEvents() {
       const count = (ownedMaterials.get(id) || 0) + Number(d.buildMaterialDelta);
       if (count > 0) ownedMaterials.set(id,count);
       else ownedMaterials.delete(id);
+      persistCraftState();
       refreshBuildCrafting();
       if (button.disabled) $('.material-add',material).focus({preventScroll:true});
       return;
@@ -1910,6 +1961,8 @@ async function start() {
     return;
   }
   if (!await loadAccount()) loadPlans(deviceBuilds());
+  restoreCraftState();
+  refreshAccountButton();
   if (location.hash.startsWith('#BB19.')) {
     try { openSharedPlan(false); activeView = 'board'; }
     catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }
