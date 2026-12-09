@@ -153,7 +153,7 @@ function refreshAccountButton() {
   const dirty = unsavedAccountBuilds();
   button.hidden = false;
   button.disabled = cloudAccount.saving || cloudAccount.loading || !dirty;
-  button.textContent = cloudAccount.saving ? '저장 중…' : dirty ? '계정에 저장' : '계정 저장됨';
+  button.textContent = cloudAccount.saving ? '저장 중…' : !dirty && cloudAccount.revision > 0 ? '계정 저장됨' : '계정에 저장';
   if (dirty) window.addEventListener('beforeunload',warnUnsavedAccountBuilds);
   else window.removeEventListener('beforeunload',warnUnsavedAccountBuilds);
 }
