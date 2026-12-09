@@ -33,18 +33,24 @@ const buildStarters = ['Gnar','Taric','Zoe','Ashe','Renekton','Viego','Olaf'];
 let buildStarter = 'Gnar', buildFilter = 'all', buildRouteId = 'vayne';
 const buildRoutes = [
   {id:'vayne',name:'락 베인',folder:'value',type:'ad',carry:'Vayne',starts:['Gnar','Olaf'],
+    tank:'Galio',items:[['GuinsoosRageblade','KrakensFury','LastWhisper'],['GargoyleStoneplate','WarmogsArmor','SpiritVisage']],
+    roll:['8레벨 · 보통 4-2','나르로 버티다가 8레벨에서 베인 2성과 앞라인 2성을 찾습니다. 이미 방어력 감소를 챙겼다면 최후의 속삭임 자리에 다른 딜 아이템을 써도 됩니다. 조합이 안정되면 9레벨 파이크를 준비하세요.'],
     note:'나르로 공격속도 아이템을 들고 가다가 베인이 나오면 넘겨주세요.',stages:[
       [4,'나르로 시작','올라프·바루스·카밀로 락을 켜고 나르를 뒤에 둡니다.','Gnar Olaf Varus Camille'],
       [6,'락 전환 준비','스웨인으로 앞라인을 보강하고 사미라로 재주꾼을 연결합니다.','Gnar Olaf Varus Camille Swain Samira'],
       [8,'베인으로 교체','베인에게 나르의 아이템을 옮기고 로크와 갈리오로 전열을 보강합니다.','Vayne Olaf Varus Camille Swain Locke Galio KSante'],
       [9,'파이크 추가','파이크를 찾으면 넣어서 락 7을 엽니다.','Vayne Olaf Varus Camille Swain Locke Galio KSante Pyke']]},
   {id:'graves',name:'비치 팝 그레이브즈',folder:'value',type:'ad',carry:'Graves',starts:['Taric','Zoe','Ashe','Renekton'],
+    tank:'Zac',items:[['Bloodthirster','InfinityEdge','SteraksGage'],['WarmogsArmor','GargoyleStoneplate','SpiritVisage']],
+    roll:['8레벨 · 보통 4-2','8레벨에서 그레이브즈와 자크를 찾고, 둘의 2성을 우선합니다. 체력이 낮으면 9레벨을 강행하기보다 8레벨에서 전열을 먼저 완성하세요.'],
     note:'초반 비치 팝으로 버티다가 그레이브즈와 자크를 찾습니다.',stages:[
       [4,'비치 팝 시작','타릭과 레넥톤을 앞에 두고 악기가 애쉬에 닿도록 배치합니다.','Taric Zoe Ashe Renekton'],
       [6,'무법자 준비','키아나를 넣어 두면 그레이브즈를 찾았을 때 무법자를 바로 켤 수 있습니다.','Taric Ashe Renekton Syndra Qiyana Braum'],
       [8,'그레이브즈·자크 합류','그레이브즈가 악기 효과를 받는 칸을 먼저 잡습니다.','Taric Ashe Renekton Syndra Graves Zac Qiyana Braum'],
       [9,'탈리야로 비치 팝 7','탈리야를 찾으면 비치 팝 7이 열립니다.','Taric Ashe Renekton Syndra Graves Zac Qiyana Braum Taliyah']]},
   {id:'viego',name:'펜타킬 비에고 리롤',folder:'reroll',type:'ad',carry:'Viego',starts:['Viego','Gnar','Olaf'],rerollLevel:7,reroll:['Viego'],
+    tank:'Yorick',items:[['Bloodthirster','TitansResolve','SteraksGage'],['WarmogsArmor','GargoyleStoneplate','BrambleVest']],
+    roll:['7레벨 · 보통 3-5~4-1','비에고가 여러 장 모였고 경쟁이 적다면, 2성과 전열을 먼저 맞춘 뒤 50골드 이자로 3성을 노립니다. 체력이 위험하면 골드를 더 쓰고, 비에고가 겹치거나 적게 나오면 케일 전환을 고려하세요.'],
     note:'비에고가 잘 모일 때 7레벨에서 3성을 노리는 경로입니다.',stages:[
       [4,'펜타킬 재료 모으기','아직 비에고가 없다면 올라프를 앞에 두고 나르·카서스로 펜타킬을 켭니다.','Gnar Olaf Karthus Camille'],
       [6,'비에고 합류','카밀로 학살자, 룰루로 안무가를 연결합니다.','Gnar Olaf Karthus Viego Camille Lulu'],
@@ -52,12 +58,16 @@ const buildRoutes = [
       [8,'케일 추가','비에고를 완성한 뒤 레벨을 올릴 여유가 생기면 케일을 넣습니다.','Gnar Olaf Karthus Viego Camille Lulu Yorick Kayle'],
       [9,'모데카이저 추가','9레벨에 도달하면 모데카이저로 펜타킬 7을 엽니다.','Gnar Olaf Karthus Viego Camille Lulu Yorick Kayle Mordekaiser']]},
   {id:'ashe',name:'비치 팝 애쉬 리롤',folder:'reroll',type:'ad',carry:'Ashe',starts:['Taric','Zoe','Ashe','Renekton'],rerollLevel:6,reroll:['Ashe'],
+    tank:'Taric',items:[['GuinsoosRageblade','KrakensFury','LastWhisper'],['GargoyleStoneplate','WarmogsArmor','SpiritVisage']],
+    roll:['6레벨 · 보통 3-2','애쉬 2성과 앞라인을 먼저 맞춘 뒤 50골드 초과분으로 애쉬 3성을 노립니다. 애쉬가 적게 나오거나 여러 명과 겹치면 8레벨 그레이브즈 전환을 고려하세요.'],
     note:'애쉬가 일찍 여러 장 모였다면 그레이브즈로 갈아타기 전에 애쉬 3성을 노려볼 수 있습니다.',stages:[
       [4,'애쉬에 아이템 장착','타릭과 레넥톤을 앞에 두고 애쉬가 악기 강화를 받게 합니다.','Taric Zoe Ashe Renekton'],
       [6,'애쉬 3성 노리기','잭스로 신속타격대를, 애니로 전쟁기계와 비전 마법사를 연결합니다.','Taric Zoe Ashe Renekton Jax Annie'],
       [8,'자크·그레이브즈 추가','애쉬를 완성한 뒤 자크로 전열을 보강하고 그레이브즈를 추가합니다.','Taric Zoe Ashe Renekton Jax Annie Zac Graves'],
       [9,'탈리야로 비치 팝 7','탈리야를 찾으면 비치 팝 7까지 열립니다.','Taric Zoe Ashe Renekton Jax Annie Zac Graves Taliyah']]},
   {id:'kayle',name:'펜타킬 케일',folder:'value',type:'mixed',carry:'Kayle',starts:['Gnar','Olaf','Viego'],
+    tank:'Yorick',items:[['GuinsoosRageblade','RabadonsDeathcap','JeweledGauntlet'],['GargoyleStoneplate','WarmogsArmor','IonicSpark']],
+    roll:['8레벨 · 보통 4-2','8레벨에서 케일 2성과 요릭으로 전열을 갖춥니다. 안정되면 9레벨에서 모데카이저를 찾아 펜타킬 7을 여세요.'],
     note:'비에고 3성에 골드를 쓰기 어려울 때 케일과 고코스트 기물을 찾는 경로입니다.',stages:[
       [4,'펜타킬 시작','올라프·나르·카서스로 펜타킬을 켜고 타릭으로 전열을 보강합니다.','Gnar Olaf Karthus Taric'],
       [6,'중간 전열 보강','비에고가 나오면 배치하고 잭스를 넣어 다음 전환을 준비합니다.','Gnar Olaf Karthus Taric Viego Jax'],
@@ -875,7 +885,17 @@ function renderBuilds() {
     $('#build-guide').innerHTML = '<p class="empty">이 기물의 해당 유형 예시가 없습니다. 전체 보기를 선택해 주세요.</p>';
     return;
   }
+  const loadouts = [route.carry,route.tank].map((name,index) => `<div class="build-loadout">
+    <h4>${index === 0 ? '캐리' : '탱커'} · ${escape(buildChampion(name).name)}</h4>
+    <div class="build-item-list">${route.items[index].map(key => {
+      const id = 'DA_' + key;
+      const item = data.items[id];
+      return `<button data-build-item ${attr('items',id)}>${image(item.icon)}<span>${escape(item.name)}</span></button>`;
+    }).join('')}</div></div>`).join('');
+  const [timing,rollNote] = route.roll;
   $('#build-guide').innerHTML = `<header class="build-guide-head"><div><h2>${route.name}</h2><p>${route.note}</p></div></header>
+    <div class="build-advice"><section><h3>추천 아이템</h3>${loadouts}</section>
+      <section><h3>${route.folder === 'reroll' ? '리롤 타이밍' : '전환 리롤 타이밍'}</h3><strong class="build-roll-timing">${timing}</strong><p>${rollNote}</p></section></div>
     <ol class="build-stages">${route.stages.map((stage,index) => {
       const [level,title,note,roster] = stage;
       const units = roster.split(' ');
@@ -1395,6 +1415,7 @@ function initEvents() {
     const button = event.target.closest('button');
     if (!button) return;
     const d = button.dataset;
+    if ('buildItem' in d) return openDetail(button);
     if (d.buildStarter || d.buildFilter || d.buildRoute) {
       if (d.buildStarter) { buildStarter = d.buildStarter; buildFilter = 'all'; }
       if (d.buildFilter) buildFilter = d.buildFilter;
