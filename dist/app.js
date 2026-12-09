@@ -119,8 +119,10 @@ function sanitize(candidate) {
   };
 }
 
+const boardJSON = value => JSON.stringify(value,(key,entry) => key === 'craftedSlots' ? undefined : entry);
+
 function encode(comp) {
-  const bytes = new TextEncoder().encode(JSON.stringify(comp));
+  const bytes = new TextEncoder().encode(boardJSON(comp));
   return 'BB19.' + btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 
@@ -146,7 +148,7 @@ function persist() {
     return;
   }
   try {
-    localStorage.setItem(plansStorageKey, JSON.stringify({activePlanId,plans}));
+    localStorage.setItem(plansStorageKey, serializeBuilds());
   } catch {
     toast('브라우저 저장 공간을 사용할 수 없어 전장을 기기에 저장하지 못했습니다.');
   }
@@ -190,7 +192,7 @@ function loadPlans(saved) {
   state = currentPlan().board;
 }
 
-const serializeBuilds = () => JSON.stringify({activePlanId,plans});
+const serializeBuilds = () => boardJSON({activePlanId,plans});
 const unsavedAccountBuilds = () => cloudAccount && serializeBuilds() !== cloudAccount.saved;
 
 function warnUnsavedAccountBuilds(event) {
@@ -345,7 +347,7 @@ async function reloadAccountBuilds() {
 function importDeviceBuilds() {
   if (!cloudAccount) return;
   const incoming = deviceBuilds()?.plans || [];
-  const existing = new Set(plans.map(({name,folder,type,board}) => JSON.stringify([name,folder,type || '',board])));
+  const existing = new Set(plans.map(({name,folder,type,board}) => boardJSON([name,folder,type || '',board])));
   const additions = incoming.filter(({name,folder,type,board}) => {
     const key = JSON.stringify([name,folder,type || '',board]);
     if (existing.has(key)) return false;
@@ -389,15 +391,38 @@ function activatePlan(plan, refresh = true) {
 
 function openSharedPlan(refresh = true) {
   const board = decode(location.hash);
-  const match = plans.find(plan => JSON.stringify(plan.board) === JSON.stringify(board));
+  const match = plans.find(plan => boardJSON(plan.board) === boardJSON(board));
   const plan = match || {id:crypto.randomUUID(),name:'공유 조합',folder:currentPlan().folder,board};
   if (!match) plans.push(plan);
   history.replaceState(null,'',location.pathname + location.search);
   activatePlan(plan,refresh);
 }
 
+function reconcileCraftMaterials(before,after) {
+  const changes = new Map();
+  for (const [comp,sign] of [[before,1],[after,-1]]) {
+    for (const unit of comp?.board || []) {
+      unit?.craftedSlots?.forEach((crafted,slot) => {
+        if (!crafted) return;
+        for (const id of data.items[unit.items[slot]].recipe) changes.set(id,(changes.get(id) || 0)+sign);
+      });
+    }
+  }
+  const counts = [...changes].map(([id,delta]) => [id,(ownedMaterials.get(id) || 0)+delta]);
+  if (counts.some(([,count]) => count < 0)) {
+    toast('돌려받은 재료가 부족해 제작 아이템을 복구할 수 없습니다.');
+    return false;
+  }
+  for (const [id,count] of counts) {
+    if (count) ownedMaterials.set(id,count);
+    else ownedMaterials.delete(id);
+  }
+  if ([...changes.values()].some(delta => delta > 0)) toast('사용했던 재료를 돌려받았습니다.');
+  return true;
+}
+
 function apply(next) {
-  if (JSON.stringify(state) === JSON.stringify(next)) return;
+  if (JSON.stringify(state) === JSON.stringify(next) || !reconcileCraftMaterials(state,next)) return;
   undo.push(state);
   if (undo.length > 60) undo.shift();
   redo = [];
@@ -414,6 +439,7 @@ function edit(update) {
 
 function changeHistory(source, destination) {
   if (!source.length) return;
+  if (!reconcileCraftMaterials(state,source.at(-1))) return;
   destination.push(state);
   state = source.pop();
   selected = null;
@@ -657,13 +683,14 @@ function duplicatePlan(plan) {
     name = plan.name.slice(0,35-suffix.length) + suffix;
     number++;
   } while (plans.some(entry => entry.name === name && entry.folder === plan.folder));
-  const duplicate = {...plan,id:crypto.randomUUID(),name,board:structuredClone(plan.board)};
+  const duplicate = {...plan,id:crypto.randomUUID(),name,board:sanitize(plan.board)};
   plans.splice(plans.indexOf(plan)+1,0,duplicate);
   activatePlan(duplicate);
   toast('전장을 복제했습니다.');
 }
 
 function deletePlan(plan) {
+  reconcileCraftMaterials(plan.board,null);
   const folder = plans.filter(entry => entry.folder === plan.folder);
   const index = folder.indexOf(plan);
   plans.splice(plans.indexOf(plan),1);
@@ -877,7 +904,9 @@ function openBuildStage(route,stage,items = []) {
   const board = stageBoard(route,stage);
   for (const {id,role} of items) {
     const champion = buildUnitId(role === 0 ? route.carry : route.tank);
-    board.board.find(unit => unit?.id === champion).items.push(id);
+    const unit = board.board.find(unit => unit?.id === champion);
+    unit.items.push(id);
+    (unit.craftedSlots ||= []).push(true);
   }
   const plan = {id:crypto.randomUUID(),name:`${route.name} · ${stage[0]}레벨`,folder:route.folder,type:route.type,board};
   plans.push(plan);
@@ -1150,9 +1179,19 @@ function equip(index,id,origin) {
   pendingItem = null;
   selected = index;
   edit(next => {
-    if (origin) next.board[origin.index].items.splice(origin.slot,1);
-    next.board[index].items.push(id);
+    const from = origin && next.board[origin.index];
+    const crafted = from?.craftedSlots?.[origin.slot] === true;
+    if (from) removeEquipment(from,origin.slot);
+    const to = next.board[index];
+    if (crafted && !to.craftedSlots) to.craftedSlots = to.items.map(() => false);
+    to.items.push(id);
+    to.craftedSlots?.push(crafted);
   });
+}
+
+function removeEquipment(unit,slot) {
+  unit.items.splice(slot,1);
+  unit.craftedSlots?.splice(slot,1);
 }
 
 function addAugment(id) {
@@ -1528,7 +1567,7 @@ const actions = {
   'remove-item'(element) {
     dialog.close();
     const {cell,slot} = element.dataset;
-    if (isUnit(Number(cell))) edit(next => { next.board[Number(cell)].items.splice(Number(slot),1); });
+    if (isUnit(Number(cell))) edit(next => { removeEquipment(next.board[Number(cell)],Number(slot)); });
   },
 };
 
@@ -1665,7 +1704,7 @@ function initEvents() {
     event.preventDefault();
     hideTip();
     const d = target.dataset;
-    if (d.itemSlot !== undefined) return edit(next => { next.board[Number(d.cell)].items.splice(Number(d.itemSlot),1); });
+    if (d.itemSlot !== undefined) return edit(next => { removeEquipment(next.board[Number(d.cell)],Number(d.itemSlot)); });
     if (d.hex !== undefined) return removeUnit(Number(d.hex));
     if (d.augmentRemove) return edit(next => { next.augments = next.augments.filter(id => id !== d.augmentRemove); });
     if ('catalog' in d) openDetail(target);
