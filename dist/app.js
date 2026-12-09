@@ -28,8 +28,44 @@ const unlockExample = ['DA_KSante19','DA_Swain19','DA_Locke19','DA_Yunara19','DA
 const tooltip = $('#tooltip');
 const dialog = $('#dialog');
 let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
-let activeTab = 'champions', activeView = 'board', selectedSummon = null;
+let activeTab = 'champions', activeView = 'builds', selectedSummon = null;
 const compareSelection = [null,null];
+let buildComparison = null;
+const buildStarters = ['Gnar','Taric','Zoe','Ashe','Renekton','Viego','Olaf'];
+let buildStarter = 'Gnar', buildFilter = 'all', buildRouteId = 'vayne';
+const buildRoutes = [
+  {id:'vayne',name:'락 베인',folder:'value',type:'ad',carry:'Vayne',starts:['Gnar','Olaf'],
+    note:'나르로 공격속도 아이템을 들고 가다가 베인이 나오면 넘겨주세요.',stages:[
+      [4,'나르로 시작','올라프·바루스·카밀로 락을 켜고 나르를 뒤에 둡니다.','Gnar Olaf Varus Camille'],
+      [6,'락 전환 준비','스웨인으로 앞라인을 보강하고 사미라로 재주꾼을 연결합니다.','Gnar Olaf Varus Camille Swain Samira'],
+      [8,'베인으로 교체','베인에게 나르의 아이템을 옮기고 로크와 갈리오로 전열을 보강합니다.','Vayne Olaf Varus Camille Swain Locke Galio KSante'],
+      [9,'파이크 추가','파이크를 찾으면 넣어서 락 7을 엽니다.','Vayne Olaf Varus Camille Swain Locke Galio KSante Pyke']]},
+  {id:'graves',name:'비치 팝 그레이브즈',folder:'value',type:'ad',carry:'Graves',starts:['Taric','Zoe','Ashe','Renekton'],
+    note:'초반 비치 팝으로 버티다가 그레이브즈와 자크를 찾습니다.',stages:[
+      [4,'비치 팝 시작','타릭과 레넥톤을 앞에 두고 악기가 애쉬에 닿도록 배치합니다.','Taric Zoe Ashe Renekton'],
+      [6,'무법자 준비','키아나를 넣어 두면 그레이브즈를 찾았을 때 무법자를 바로 켤 수 있습니다.','Taric Ashe Renekton Syndra Qiyana Braum'],
+      [8,'그레이브즈·자크 합류','그레이브즈가 악기 효과를 받는 칸을 먼저 잡습니다.','Taric Ashe Renekton Syndra Graves Zac Qiyana Braum'],
+      [9,'탈리야로 비치 팝 7','탈리야를 찾으면 비치 팝 7이 열립니다.','Taric Ashe Renekton Syndra Graves Zac Qiyana Braum Taliyah']]},
+  {id:'viego',name:'펜타킬 비에고 리롤',folder:'reroll',type:'ad',carry:'Viego',starts:['Viego','Gnar','Olaf'],rerollLevel:7,reroll:['Viego'],
+    note:'비에고가 잘 모일 때 7레벨에서 3성을 노리는 경로입니다.',stages:[
+      [4,'펜타킬 재료 모으기','아직 비에고가 없다면 올라프를 앞에 두고 나르·카서스로 펜타킬을 켭니다.','Gnar Olaf Karthus Camille'],
+      [6,'비에고 합류','카밀로 학살자, 룰루로 안무가를 연결합니다.','Gnar Olaf Karthus Viego Camille Lulu'],
+      [7,'비에고 3성 노리기','비에고가 충분히 모였다면 7레벨에서 리롤하고 요릭으로 앞라인을 보강합니다.','Gnar Olaf Karthus Viego Camille Lulu Yorick'],
+      [8,'케일 추가','비에고를 완성한 뒤 레벨을 올릴 여유가 생기면 케일을 넣습니다.','Gnar Olaf Karthus Viego Camille Lulu Yorick Kayle'],
+      [9,'모데카이저 추가','9레벨에 도달하면 모데카이저로 펜타킬 7을 엽니다.','Gnar Olaf Karthus Viego Camille Lulu Yorick Kayle Mordekaiser']]},
+  {id:'ashe',name:'비치 팝 애쉬 리롤',folder:'reroll',type:'ad',carry:'Ashe',starts:['Taric','Zoe','Ashe','Renekton'],rerollLevel:6,reroll:['Ashe'],
+    note:'애쉬가 일찍 여러 장 모였다면 그레이브즈로 갈아타기 전에 애쉬 3성을 노려볼 수 있습니다.',stages:[
+      [4,'애쉬에 아이템 장착','타릭과 레넥톤을 앞에 두고 애쉬가 악기 강화를 받게 합니다.','Taric Zoe Ashe Renekton'],
+      [6,'애쉬 3성 노리기','잭스로 신속타격대를, 애니로 전쟁기계와 비전 마법사를 연결합니다.','Taric Zoe Ashe Renekton Jax Annie'],
+      [8,'자크·그레이브즈 추가','애쉬를 완성한 뒤 자크로 전열을 보강하고 그레이브즈를 추가합니다.','Taric Zoe Ashe Renekton Jax Annie Zac Graves'],
+      [9,'탈리야로 비치 팝 7','탈리야를 찾으면 비치 팝 7까지 열립니다.','Taric Zoe Ashe Renekton Jax Annie Zac Graves Taliyah']]},
+  {id:'kayle',name:'펜타킬 케일',folder:'value',type:'mixed',carry:'Kayle',starts:['Gnar','Olaf','Viego'],
+    note:'비에고 3성에 골드를 쓰기 어려울 때 케일과 고코스트 기물을 찾는 경로입니다.',stages:[
+      [4,'펜타킬 시작','올라프·나르·카서스로 펜타킬을 켜고 타릭으로 전열을 보강합니다.','Gnar Olaf Karthus Taric'],
+      [6,'중간 전열 보강','비에고가 나오면 배치하고 잭스를 넣어 다음 전환을 준비합니다.','Gnar Olaf Karthus Taric Viego Jax'],
+      [8,'케일·요릭 합류','케일을 뒤에 두고 잭스로 신속타격대를 연결합니다.','Gnar Olaf Karthus Taric Viego Jax Kayle Yorick'],
+      [9,'모데카이저로 펜타킬 7','모데카이저를 추가하면 펜타킬 7이 열립니다.','Gnar Olaf Karthus Taric Viego Jax Kayle Yorick Mordekaiser']]},
+];
 let boardScrollBeforeNotes = 0;
 const patchRefreshMs = 5 * 60 * 1000;
 let patchTimer, patchRequest, lastPatchCheck = 0, officialPatch;
@@ -757,6 +793,7 @@ function compareDecks() {
   upgrade.board[24] = {id:'DA_MissFortune19',stars:2,items:[],core:false};
   return [
     ...plans,
+    ...(buildComparison || []),
     {id:'example-base', name:'예시 기본형', board:base},
     {id:'example-upgrade', name:'예시 벨류업', board:upgrade},
   ];
@@ -813,7 +850,7 @@ function renderComparison() {
       plans.find(plan => plan.board.level === level && plan.board.board.some(Boolean)) || sample;
     const chosen = decks.find(plan => plan.id === compareSelection[index]) || fallback;
     select.innerHTML = `<optgroup label="저장한 전장">${plans.map(plan => `<option value="${escape(plan.id)}">${escape(plan.name)} · ${plan.board.level}레벨 · ${folders[plan.folder]}</option>`).join('')}</optgroup>
-      <optgroup label="비교 예시">${decks.slice(-2).map(plan => `<option value="${plan.id}">${plan.name} · ${plan.board.level}레벨</option>`).join('')}</optgroup>`;
+      <optgroup label="비교 예시">${decks.slice(plans.length).map(plan => `<option value="${plan.id}">${escape(plan.name)} · ${plan.board.level}레벨</option>`).join('')}</optgroup>`;
     select.value = chosen.id;
     return chosen;
   });
@@ -833,6 +870,71 @@ function renderComparison() {
     ${!added.size && !removed.size ? '<p>추가하거나 제외한 챔피언 없음</p>' : ''}</div>
     <div><h2>활성 특성 변화</h2>${differences.length ? `<ul>${differences.map(({name,from,to}) => `<li><strong>${escape(name)}</strong> ${from || '미활성'} → ${to || '미활성'}</li>`).join('')}</ul>` : '<p>활성 단계 변화 없음</p>'}</div>`;
   $('#compare-boards').innerHTML = compareBoard(base,before,removed,'removed') + compareBoard(upgrade,after,added,'added');
+}
+
+const buildUnitId = name => `DA_${name}19`;
+const buildChampion = name => data.champions[buildUnitId(name)];
+
+function stageBoard(route,stage) {
+  const [level,,,roster] = stage;
+  const board = emptyState();
+  board.level = level;
+  const center = [3,2,4,1,5,0,6];
+  const front = [0,1,2].flatMap(row => center.map(col => row*7+col));
+  const back = [3,2,1].flatMap(row => center.map(col => row*7+col));
+  for (const name of roster.split(' ')) {
+    const id = buildUnitId(name);
+    const champ = data.champions[id];
+    const slots = name === 'Graves' ? center.map(col => 14+col).concat(front) : champ.stats?.range >= 3 ? back : front;
+    const slot = slots.find(index => !board.board[index]);
+    const stars = route.reroll?.includes(name) && level >= route.rerollLevel ? 3 : 2;
+    board.board[slot] = {id,stars,items:[],core:name === route.carry};
+  }
+  const beachPiece = summonLayout(board).find(piece => piece.type === 'instrument');
+  if (beachPiece) {
+    const carry = board.board.findIndex(unit => unit?.id === buildUnitId(roster.split(' ').includes(route.carry) ? route.carry : 'Ashe'));
+    const neighbors = back.filter(slot => !board.board[slot] && beachCoverage([{...beachPiece,slot}]).has(carry));
+    if (neighbors.length) board.extras[beachPiece.id] = neighbors[0];
+  }
+  return board;
+}
+
+function renderBuilds() {
+  $('#build-starters').innerHTML = buildStarters.map(name => {
+    const champ = buildChampion(name);
+    return `<button class="build-starter" data-build-starter="${name}" aria-pressed="${buildStarter === name}" style="--cost:${palette[champ.cost]}">
+      <span>${image(champ.icon)}</span><strong>${escape(champ.name)}</strong><small>${champ.cost}코스트</small></button>`;
+  }).join('');
+  for (const button of $('#build-filters').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed',button.dataset.buildFilter === buildFilter);
+  }
+  const routes = buildRoutes.filter(route => route.starts.includes(buildStarter) && (buildFilter === 'all' || route.folder === buildFilter));
+  const route = routes.find(route => route.id === buildRouteId) || routes[0];
+  buildRouteId = route?.id;
+  $('#build-routes').innerHTML = routes.map(option => `<button class="build-route" data-build-route="${option.id}" aria-pressed="${option === route}">
+    ${image(buildChampion(option.carry).icon)}<span><strong>${option.name}</strong><small>${folders[option.folder]} · ${option.rerollLevel ? `${option.rerollLevel}레벨 리롤` : '8레벨 전환'}</small></span></button>`).join('');
+  if (!route) {
+    $('#build-guide').innerHTML = '<p class="empty">이 기물의 해당 유형 예시가 없습니다. 전체 보기를 선택해 주세요.</p>';
+    return;
+  }
+  $('#build-guide').innerHTML = `<header class="build-guide-head"><div><h2>${route.name}</h2><p>${route.note}</p></div>
+    <button data-build-compare="${route.id}">8·9레벨 배치 비교</button></header>
+    <ol class="build-stages">${route.stages.map((stage,index) => {
+      const [level,title,note,roster] = stage;
+      const units = roster.split(' ');
+      const previous = route.stages[index-1]?.[3].split(' ') || units;
+      const changed = units.filter(name => !previous.includes(name));
+      const removed = previous.filter(name => !units.includes(name));
+      const traits = traitSummary(stageBoard(route,stage)).filter(trait => trait.tier);
+      return `<li class="build-stage"><header><div><span class="build-level">${level}레벨</span><h3>${title}</h3></div><button data-build-open="${route.id}" data-build-level="${level}">전장 만들기</button></header>
+        <p>${note}</p><div class="build-roster">${units.map(name => {
+          const champ = buildChampion(name);
+          return `<div class="build-unit${changed.includes(name) ? ' is-added' : ''}" style="--cost:${palette[champ.cost]}">${image(champ.icon)}<span>${escape(champ.name)}</span>${changed.includes(name) ? '<b aria-label="새로 추가">+</b>' : ''}</div>`;
+        }).join('')}</div>
+        ${removed.length ? `<p class="build-removed">교체 · ${removed.map(name => escape(buildChampion(name).name)).join(', ')}</p>` : ''}
+        <div class="compare-traits" aria-label="활성 특성">${traits.map(({trait,tier}) => `<span>${image(trait.icon)} ${escape(trait.name)} ${tier.min}</span>`).join('')}</div></li>`;
+    }).join('')}</ol>
+    <p class="build-footnote">세트 19 연습용 예시 · 기물 수급과 아이템에 따라 전환 시점을 조절하세요.</p>`;
 }
 
 function renderPatchSummary(data) {
@@ -891,10 +993,12 @@ function checkPatchNotes() {
 
 function setView(view) {
   activeView = view;
+  $('#builds-view').hidden = view !== 'builds';
   $('#board-view').hidden = view !== 'board';
   $('#unlock-view').hidden = view !== 'unlocks';
   $('#patch-view').hidden = view !== 'patches';
   $('#compare-view').hidden = view !== 'compare';
+  $('.page-heading').hidden = view === 'builds';
   $('.page-actions').hidden = view === 'patches' || view === 'compare';
   $('#view-heading').textContent = {board:'전장 배치',compare:'8·9레벨 조합 비교',unlocks:'해금 가이드',patches:'패치 노트'}[view];
   for (const button of document.querySelectorAll('.sidebar [data-view]')) {
@@ -907,6 +1011,7 @@ function setView(view) {
     patchTimer = setInterval(checkPatchNotes,patchRefreshMs);
   }
   if (view === 'compare') renderComparison();
+  if (view === 'builds') renderBuilds();
   renderUnlock();
 }
 
@@ -1328,6 +1433,36 @@ const actions = {
 };
 
 function initEvents() {
+  $('#builds-view').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const d = button.dataset;
+    if (d.buildStarter || d.buildFilter || d.buildRoute) {
+      if (d.buildStarter) { buildStarter = d.buildStarter; buildFilter = 'all'; }
+      if (d.buildFilter) buildFilter = d.buildFilter;
+      if (d.buildRoute) buildRouteId = d.buildRoute;
+      renderBuilds();
+      const attribute = d.buildStarter ? 'data-build-starter' : d.buildFilter ? 'data-build-filter' : 'data-build-route';
+      $(`#builds-view [${attribute}][aria-pressed="true"]`)?.focus({preventScroll:true});
+      return;
+    }
+    const id = d.buildCompare || d.buildOpen;
+    if (!id) return;
+    const route = buildRoutes.find(entry => entry.id === id);
+    const preview = stage => ({name:`${route.name} · ${stage[0]}레벨`,folder:route.folder,type:route.type,board:stageBoard(route,stage)});
+    if (d.buildOpen) {
+      const stage = route.stages.find(entry => entry[0] === Number(d.buildLevel));
+      const plan = {id:crypto.randomUUID(),...preview(stage)};
+      plans.push(plan);
+      activatePlan(plan);
+      toast('빌드업 예시를 새 전장으로 열었습니다.');
+    } else {
+      buildComparison = route.stages.filter(([level]) => level === 8 || level === 9).map(stage => ({id:`build-${id}-${stage[0]}`,...preview(stage)}));
+      buildComparison.forEach((plan,index) => { compareSelection[index] = plan.id; });
+      setView('compare');
+    }
+    window.scrollTo(0,0);
+  });
   $('#compare-view').addEventListener('change', event => {
     const index = ['compare-base','compare-upgrade'].indexOf(event.target.id);
     if (index === -1) return;
@@ -1625,15 +1760,17 @@ async function start() {
     data = await response.json();
   } catch {
     $('#catalog').innerHTML = '<p class="no-results">게임 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>';
+    $('#build-guide').textContent = '게임 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
     return;
   }
   if (!await loadAccount()) loadPlans(deviceBuilds());
   if (location.hash.startsWith('#BB19.')) {
-    try { openSharedPlan(false); }
+    try { openSharedPlan(false); activeView = 'board'; }
     catch { toast('공유 링크의 조합을 불러오지 못했습니다.'); }
   }
   initEvents();
   render();
+  setView(activeView);
 }
 
 start();
