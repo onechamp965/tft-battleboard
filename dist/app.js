@@ -76,6 +76,7 @@ let filter = {champions:'all',items:'core',augments:'all'};
 let searches = {champions:'',items:'',augments:''};
 let undo = [], redo = [], toastTimer;
 let cloudAccount = null;
+let googleScript, googleRefreshAt = 0, googleInitializing = false;
 
 const image = (url, alt = '', lazy = false) => url ? `<img src="${escape(url)}" alt="${escape(alt)}" draggable="false" ${lazy ? 'loading="lazy"' : ''} decoding="async">` : '';
 const attr = (type, id, count = '') => `data-detail="${type}" data-key="${escape(id)}" data-count="${count}"`;
@@ -119,7 +120,7 @@ function shareLink() {
 function decode(input) {
   let code = input.trim();
   try { code = new URL(code).hash.slice(1); } catch { code = code.replace(/^#/,''); }
-  if (!/^BB19\.[\w-]{1,16000}$/.test(code)) throw Error('전장 설계소 공유 링크 또는 BB19 조합 코드를 입력하세요.');
+  if (!/^BB19\.[\w-]{1,16000}$/.test(code)) throw Error('tft-teambilder 공유 링크 또는 BB19 조합 코드를 입력하세요.');
   const binary = atob(code.slice(5).replace(/-/g,'+').replace(/_/g,'/'));
   return sanitize(JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, character => character.charCodeAt(0)))));
 }
@@ -198,6 +199,51 @@ async function accountRequest(path,options = {}) {
   return fetch(path,{cache:'no-store',signal:AbortSignal.timeout(8000),...options});
 }
 
+async function prepareGoogleSignIn() {
+  if (cloudAccount?.provider === 'google' || googleInitializing || Date.now() < googleRefreshAt) return;
+  googleInitializing = true;
+  const container = $('#google-sign-in');
+  try {
+    googleScript ||= new Promise((resolve,reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+    await googleScript;
+    const response = await accountRequest('./api/google/challenge',{method:'POST'});
+    if (!response.ok) return;
+    const {clientId,nonce} = await response.json();
+    window.google.accounts.id.initialize({client_id:clientId,nonce,callback:finishGoogleSignIn,ux_mode:'popup',locale:'ko'});
+    container.hidden = false;
+    container.replaceChildren();
+    window.google.accounts.id.renderButton(container,{type:'icon',shape:'pill',size:'large',theme:'outline',locale:'ko'});
+    googleRefreshAt = Date.now()+240000;
+    setTimeout(() => { if (!document.hidden) prepareGoogleSignIn(); },241000);
+  } catch { container.hidden = true; }
+  finally { googleInitializing = false; }
+}
+
+async function finishGoogleSignIn({credential}) {
+  if (unsavedAccountBuilds() && !window.confirm('현재 덱에 저장하지 않은 변경이 있습니다. Google 계정으로 전환할까요?')) return;
+  try {
+    const response = await accountRequest('./api/google/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credential})});
+    if (!response.ok) throw Error('Google sign-in failed');
+    window.removeEventListener('beforeunload',warnUnsavedAccountBuilds);
+    location.reload();
+  } catch { toast('Google 로그인에 실패했습니다. 새로고침한 뒤 다시 시도해 주세요.'); }
+}
+
+async function signOutGoogle() {
+  try {
+    const response = await accountRequest('./api/google/logout',{method:'POST'});
+    if (!response.ok) throw Error('Google sign-out failed');
+    window.removeEventListener('beforeunload',warnUnsavedAccountBuilds);
+    location.reload();
+  } catch { toast('로그아웃에 실패했습니다. 다시 시도해 주세요.'); }
+}
+
 async function readAccountBuilds() {
   const response = await accountRequest('./api/my-builds');
   if (!response.ok) throw Error('account unavailable');
@@ -209,10 +255,12 @@ async function readAccountBuilds() {
 async function loadAccount() {
   try {
     const response = await accountRequest('./api/account');
-    if (!response.ok || !(await response.json()).signedIn) return false;
-    const {builds,revision} = await readAccountBuilds();
+    if (!response.ok) return false;
+    const identity = await response.json();
+    if (!identity.signedIn) return false;
+    const {builds,revision,scope} = await readAccountBuilds();
     loadPlans(builds);
-    cloudAccount = {revision,saved:serializeBuilds(),saving:false,loading:false};
+    cloudAccount = {revision,scope,provider:identity.provider,saved:serializeBuilds(),saving:false,loading:false};
     $('#account-sign-in').hidden = true;
     $('#account-menu').hidden = false;
     refreshAccountButton();
@@ -232,9 +280,10 @@ async function saveAccountBuilds() {
   try {
     const response = await accountRequest('./api/my-builds',{
       method:'PUT',headers:{'content-type':'application/json'},
-      body:JSON.stringify({revision:cloudAccount.revision,builds:JSON.parse(snapshot)}),
+      body:JSON.stringify({revision:cloudAccount.revision,scope:cloudAccount.scope,builds:JSON.parse(snapshot)}),
     });
     if (response.status === 409) {
+      if ((await response.json()).error === 'account_changed') return toast('로그인 계정이 바뀌었습니다. 기존 계정으로 다시 로그인해 주세요.');
       showDialog('다른 기기에서 덱을 저장했습니다.',`<p>현재 작업은 이 탭에 남아 있습니다. 계정에 저장된 최신 덱으로 바꾸려면 다시 불러오세요.</p><div class="dialog-actions"><button data-action="close">계속 보기</button><button class="primary" data-action="reload-account">계정 덱 다시 불러오기</button></div>`);
       return;
     }
@@ -259,7 +308,8 @@ async function reloadAccountBuilds() {
   refreshAccountButton();
   const started = serializeBuilds();
   try {
-    const {builds,revision} = await readAccountBuilds();
+    const {builds,revision,scope} = await readAccountBuilds();
+    if (scope !== cloudAccount.scope) return toast('로그인 계정이 바뀌었습니다. 새로고침해 주세요.');
     if (started !== serializeBuilds()) return toast('작업 중인 변경이 있습니다. 다시 불러오려면 한 번 더 눌러 주세요.');
     loadPlans(builds);
     cloudAccount.revision = revision;
@@ -1312,11 +1362,11 @@ function loadSmeechExample() {
 
 const actions = {
   account() {
-    showDialog('내 계정',`<p>덱은 계정에 저장한 뒤 다른 기기에서 같은 ChatGPT 계정으로 열 수 있습니다.</p>
+    showDialog('내 계정',`<p>덱은 계정에 저장한 뒤 다른 기기에서 같은 계정으로 열 수 있습니다.</p>
       <div class="dialog-actions account-actions">
         <button data-action="import-device">이 기기 덱 가져오기</button>
         <button data-action="reload-account">계정 덱 다시 불러오기</button>
-        <a class="account-sign-in" id="account-sign-out" target="_top" href="/signout-with-chatgpt?return_to=%2F">로그아웃</a>
+        ${cloudAccount.provider === 'google' ? '<button id="account-sign-out">Google 로그아웃</button>' : '<a class="account-sign-in" id="account-sign-out" target="_top" href="/signout-with-chatgpt?return_to=%2F">로그아웃</a>'}
       </div>`);
     $('#account-sign-out').addEventListener('click',event => {
       if (cloudAccount.saving || cloudAccount.loading ||
@@ -1324,7 +1374,10 @@ const actions = {
         event.preventDefault();
         return;
       }
-      window.removeEventListener('beforeunload',warnUnsavedAccountBuilds);
+      if (cloudAccount.provider === 'google') {
+        event.preventDefault();
+        signOutGoogle();
+      } else window.removeEventListener('beforeunload',warnUnsavedAccountBuilds);
     });
   },
   'save-account':saveAccountBuilds,
@@ -1771,6 +1824,10 @@ async function start() {
   initEvents();
   render();
   setView(activeView);
+  if (cloudAccount?.provider !== 'google') {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) prepareGoogleSignIn(); });
+    prepareGoogleSignIn();
+  }
 }
 
 start();

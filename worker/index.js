@@ -177,6 +177,7 @@ async function patchResponse(request,ctx) {
 export default {
   async fetch(request,env,ctx) {
     const path = new URL(request.url).pathname;
+    if (['/api/google/challenge','/api/google/login','/api/google/logout'].includes(path)) return googleAuth(request,env,path);
     if (path === '/api/account' || path === '/api/my-builds') return accountFetch(request,env,path);
     if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
     let response;
@@ -186,7 +187,7 @@ export default {
       response = !Object.hasOwn(siteAssets,path === '/' ? '/index.html' : path)
         ? new Response('Not found',{status:404})
         : new Response(Uint8Array.from(atob(asset.base64),char => char.charCodeAt(0)),{
-          headers:{'content-type':asset.type,'cache-control':'no-cache'},
+          headers:{'content-type':asset.type,'cache-control':'no-cache',...(path === '/' || path === '/index.html' ? {'cross-origin-opener-policy':'same-origin-allow-popups'} : {})},
         });
     }
     return request.method === 'HEAD' ? new Response(null,{status:response.status,headers:response.headers}) : response;

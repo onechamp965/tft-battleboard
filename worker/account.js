@@ -52,14 +52,19 @@ function validBuildCollection(builds) {
 }
 
 async function accountFetch(request,env,path) {
-  const owner = accountOwner(request);
-  if (path === '/api/account' && request.method === 'GET') return accountJson({signedIn:Boolean(owner)});
+  let google;
+  try { google = await googleSession(request,env); }
+  catch { return accountJson({error:'storage_unavailable'},503); }
+  const owner = google?.owner_id || accountOwner(request);
+  const provider = google ? 'google' : 'chatgpt';
+  if (path === '/api/account' && request.method === 'GET') return accountJson({signedIn:Boolean(owner),...(owner ? {provider} : {})});
   if (!owner) return accountJson({error:'sign_in_required'},401);
   if (!env.DB) return accountJson({error:'storage_unavailable'},503);
   try {
+    const scope = await digestToken('tft-owner:'+owner);
     if (request.method === 'GET') {
       const row = await env.DB.prepare('SELECT revision, payload FROM account_builds WHERE owner_id = ?').bind(owner).first();
-      return accountJson({revision:row?.revision || 0,builds:row ? JSON.parse(row.payload) : null});
+      return accountJson({revision:row?.revision || 0,builds:row ? JSON.parse(row.payload) : null,scope});
     }
     if (request.method !== 'PUT' || path !== '/api/my-builds') return accountJson({error:'method_not_allowed'},405);
     if (request.headers.get('origin') !== new URL(request.url).origin ||
@@ -72,6 +77,7 @@ async function accountFetch(request,env,path) {
     if (!Number.isSafeInteger(revision) || revision < 0 || !validBuildCollection(builds)) {
       return accountJson({error:'invalid_builds'},400);
     }
+    if (body.scope !== scope) return accountJson({error:'account_changed'},409);
     const payload = JSON.stringify(builds);
     const result = revision === 0
       ? await env.DB.prepare('INSERT OR IGNORE INTO account_builds (owner_id, revision, payload) VALUES (?, 1, ?)').bind(owner,payload).run()
