@@ -1,0 +1,86 @@
+{
+  "meta_version": "19.1",
+  "last_updated": "2026-12-09",
+  "champions": {
+    "DA_19_Vayne": {
+      "name": "베인",
+      "pick_rate": 8.5,
+      "win_rate": 52.3,
+      "top_items": [
+        {
+          "item": "DA_BloodthirstTheNew",
+          "rate": 65
+        },
+        {
+          "item": "DA_InfinityEdge",
+          "rate": 58
+        },
+        {
+          "item": "DA_Deathblade",
+          "rate": 52
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_19_Graves": {
+      "name": "그레이브즈",
+      "pick_rate": 6.2,
+      "win_rate": 51.8,
+      "top_items": [
+        {
+          "item": "DA_Bloodthirster",
+          "rate": 72
+        },
+        {
+          "item": "DA_InfinityEdge",
+          "rate": 65
+        },
+        {
+          "item": "DA_SteraksGage",
+          "rate": 48
+        }
+      ],
+      "tier": "S"
+    },
+    "DA_19_Swain": {
+      "name": "스웨인",
+      "pick_rate": 5.8,
+      "win_rate": 50.2,
+      "top_items": [
+        {
+          "item": "DA_RabadonsDeathcap",
+          "rate": 68
+        },
+        {
+          "item": "DA_HexTech",
+          "rate": 55
+        },
+        {
+          "item": "DA_Morellonomicon",
+          "rate": 52
+        }
+      ],
+      "tier": "A"
+    },
+    "DA_19_KSante": {
+      "name": "카이사",
+      "pick_rate": 7.1,
+      "win_rate": 49.5,
+      "top_items": [
+        {
+          "item": "DA_Bloodthirster",
+          "rate": 61
+        },
+        {
+          "item": "DA_EdgeOfNight",
+          "rate": 58
+        },
+        {
+          "item": "DA_SteadfastHeart",
+          "rate": 55
+        }
+      ],
+      "tier": "B"
+    }
+  }
+}

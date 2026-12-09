@@ -24,10 +24,72 @@ const summonTypes = {
   spotlight:{name:'스포트라이트',trait:'DA_Manager19',row:2,overlay:true},
   clone:{name:'라칸 분신',trait:'DA_Rakan19_UniqueTrait',row:1},
 };
+// 챔피언별 추천 증강체 맵핑
+const augmentRecommendationsByChampion = {
+  'DA_19_Ahri': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
+  'DA_19_Ashe': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
+  'DA_19_Taliyah': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_HeavyStrike'],
+  'DA_19_Thresh': ['DA_MoneyPlanter', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
+  'DA_19_Renekton': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
+  'DA_19_Graves': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
+  'DA_19_Swain': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_MoneyPlanter'],
+  'DA_19_Nilah': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
+  'DA_19_KSante': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
+  'DA_19_Viego': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
+};
+
+// 특성별 추천 증강체
+const augmentRecommendationsByTrait = {
+  'DA_KDA19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
+  'DA_Vastaya19': ['DA_ManaDevice', 'DA_EarlyGoldAugment'],
+  'DA_Ocean19': ['DA_HeavyStrike', 'DA_MoneyPlanter'],
+  'DA_Rework19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter'],
+  'DA_Redeemer19': ['DA_ManaDevice', 'DA_EarlyGoldAugment'],
+};
+
+// 공통 추천 증강체 (모든 조합)
+const universalAugments = ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'];
+
 const unlockExample = ['DA_KSante19','DA_Swain19','DA_Locke19','DA_Yunara19','DA_Illaoi19','DA_Braum19','DA_Mel19','DA_Nasus19','DA_Olaf19'];
 const tooltip = $('#tooltip');
 const dialog = $('#dialog');
-let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
+let data,
+
+let meta = {}; // 메타 데이터 (통계, 추천 아이템 등)
+
+async function loadMetaData() {
+  try {
+    const response = await fetch('./meta.json');
+    if (response.ok) {
+      meta = await response.json();
+      console.log('메타 데이터 로드 완료:', meta);
+    }
+  } catch (error) {
+    console.warn('메타 데이터 로드 실패:', error);
+  }
+}
+
+function getChampionStats(championId) {
+  return meta.champions?.[championId] || null;
+}
+
+function getChampionTopItems(championId) {
+  const stats = getChampionStats(championId);
+  return stats?.top_items?.map(ti => ti.item) || [];
+}
+
+function renderChampionStats(championId) {
+  const stats = getChampionStats(championId);
+  if (!stats) return '';
+  
+  return `<div class="champion-stats">
+    <div class="stat-row"><strong>픽률:</strong> ${stats.pick_rate}%</div>
+    <div class="stat-row"><strong>승률:</strong> ${stats.win_rate}%</div>
+    <div class="stat-row"><strong>티어:</strong> <span class="tier-${stats.tier.toLowerCase()}">${stats.tier}</span></div>
+  </div>`;
+}
+
+ state, selected = null, pendingItem = null, dragging = null, guide = false;
 let activeTab = 'champions', activeView = 'builds', selectedSummon = null;
 const buildStarters = ['Gnar','Taric','Zoe','Ashe','Renekton','Viego','Olaf'];
 let buildStarter = 'Gnar', buildFilter = 'all', buildRouteId = 'vayne';
@@ -869,6 +931,7 @@ function renderInspector() {
   $('#augment-count').textContent = `${state.augments.length}개`;
   $('#chosen-augments').innerHTML = state.augments.length ? `<div class="chosen">${state.augments.map(id => {
     const augment = data.augments[id];
+  renderRecommendedAugments();
     return `<button ${attr('augments',id)} data-augment-remove="${id}" aria-label="${escape(augment.name)} 상세 및 제거">${image(augment.icon)}</button>`;
   }).join('')}</div>` : '<div class="empty">증강체를 클릭하거나 여기로 끌어 추가하세요.</div>';
 }
@@ -1246,7 +1309,76 @@ function removeEquipment(unit,slot) {
 
 function addAugment(id) {
   if (state.augments.includes(id)) return toast('이미 추가한 증강체입니다.');
-  edit(next => { next.augments.push(id); });
+  edit(next => { next.augments.push(id); }
+
+function getRecommendedAugments() {
+  // 현재 보드의 챔피언과 특성을 기반으로 추천 증강체 수집
+  const recommended = new Set();
+  const champions = new Set();
+  const traits = new Set();
+  
+  // 보드의 모든 챔피언 수집
+  state.board.forEach(id => {
+    if (id && data.champions[id]) {
+      champions.add(id);
+      const champion = data.champions[id];
+      if (champion.traits) {
+        Object.keys(champion.traits).forEach(t => traits.add(t));
+      }
+    }
+  });
+  
+  // 챔피언별 추천 증강체 추가
+  champions.forEach(cId => {
+    if (augmentRecommendationsByChampion[cId]) {
+      augmentRecommendationsByChampion[cId].forEach(aId => {
+        if (!state.augments.includes(aId) && data.augments[aId]) {
+          recommended.add(aId);
+        }
+      });
+    }
+  });
+  
+  // 특성별 추천 증강체 추가
+  traits.forEach(tId => {
+    if (augmentRecommendationsByTrait[tId]) {
+      augmentRecommendationsByTrait[tId].forEach(aId => {
+        if (!state.augments.includes(aId) && data.augments[aId]) {
+          recommended.add(aId);
+        }
+      });
+    }
+  });
+  
+  // 추천 목록이 비어있으면 공통 추천 증강체 반환
+  if (recommended.size === 0) {
+    universalAugments.forEach(aId => {
+      if (!state.augments.includes(aId) && data.augments[aId]) {
+        recommended.add(aId);
+      }
+    });
+  }
+  
+  return Array.from(recommended).slice(0, 5); // 최대 5개까지만 반환
+}
+
+function renderRecommendedAugments() {
+  const recommended = getRecommendedAugments();
+  const container = $('#recommended-augments');
+  
+  if (!container) return;
+  
+  if (recommended.length === 0) {
+    container.innerHTML = '<div class="empty">추천 증강체가 없습니다</div>';
+    return;
+  }
+  
+  container.innerHTML = `<div class="recommended">${recommended.map(id => {
+    const augment = data.augments[id];
+    return `<button ${attr('augments',id)} class="recommended-aug" aria-label="${escape(augment.name)} 추가" title="${escape(augment.name)}">${image(augment.icon)}</button>`;
+  }).join('')}</div>`;
+}
+);
 }
 
 function chooseCell(index) {
@@ -1275,6 +1407,7 @@ function details(type,id,count = 0) {
     body = `${image(entry.splash).replace('<img ','<img class="splash" ')}${title}<small>${entry.cost}코스트${count ? ` · ${count}성` : ''} · ${escape(spellRoles[entry.role] || '')} · ${escape(traits)}</small>
       ${spell}<p>${escape(entry.description)}</p>
       ${entry.unlock.length ? `<p>해금 조건 · ${entry.unlock.map(escape).join(' / ')}</p>` : ''}
+      ${renderChampionStats(id)}
       ${recommend.length ? `<div class="detail-icons">추천 아이템 ${recommend.map(item => image(item.icon,item.name)).join('')}</div>` : ''}`;
   } else if (type === 'traits') {
     body = `${title}<p>${escape(entry.description)}</p>
@@ -1960,6 +2093,7 @@ async function start() {
     $('#build-guide').textContent = '게임 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
     return;
   }
+  await loadMetaData();
   if (!await loadAccount()) loadPlans(deviceBuilds());
   restoreCraftState();
   refreshAccountButton();
