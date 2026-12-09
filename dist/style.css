@@ -464,3 +464,5 @@ button.danger:hover{background:#562d3b}
 .craft-set-items button{white-space:normal;font-size:11px;padding:2px 4px;text-align:left}
 .craft-set-items img{width:17px;height:17px;border-radius:3px;margin-right:3px}
 @media(max-width:620px){#build-craft-sets ol{grid-template-columns:minmax(0,1fr)}}
+.craft-set-equip{display:block;margin-top:7px;padding:4px 7px;font-size:12px}
+#build-craft-sets li:first-child .craft-set-equip{color:#acebbd;border-color:#5d9c79;background:#20352c}

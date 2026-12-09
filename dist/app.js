@@ -873,6 +873,19 @@ function stageBoard(route,stage) {
   return board;
 }
 
+function openBuildStage(route,stage,items = []) {
+  const board = stageBoard(route,stage);
+  for (const {id,role} of items) {
+    const champion = buildUnitId(role === 0 ? route.carry : route.tank);
+    board.board.find(unit => unit?.id === champion).items.push(id);
+  }
+  const plan = {id:crypto.randomUUID(),name:`${route.name} · ${stage[0]}레벨`,folder:route.folder,type:route.type,board};
+  plans.push(plan);
+  activatePlan(plan);
+  toast(items.length ? `아이템 ${items.length}개를 장착한 새 전장을 열었습니다.` : '빌드업 예시를 새 전장으로 열었습니다.');
+  window.scrollTo(0,0);
+}
+
 function buildItemRecipe(key) {
   const id = 'DA_' + key;
   const item = data.items[id];
@@ -936,7 +949,8 @@ function renderCraftingSets() {
       <div class="craft-set-items">${[route.carry,route.tank].map((name,role) => {
         const options = items.filter(item => item.role === role);
         return options.length ? `<div><span>${escape(buildChampion(name).name)}</span>${options.map(({id}) => `<button data-build-item ${attr('items',id)}>${image(data.items[id].icon)}${escape(data.items[id].name)}</button>`).join('')}</div>` : '';
-      }).join('')}</div><small>남는 재료 · ${leftovers.length ? escape(leftovers.join(', ')) : '없음'}</small></li>`;
+      }).join('')}</div><small>남는 재료 · ${leftovers.length ? escape(leftovers.join(', ')) : '없음'}</small>
+      <button class="craft-set-equip" data-equip-craft-set="${index}">전장에 장착</button></li>`;
   }).join('')}</ol>` : '<p>이 덱의 추천·대체 목록에서 지금 만들 수 있는 아이템이 없습니다.</p>';
 }
 
@@ -1524,6 +1538,13 @@ function initEvents() {
     if (!button) return;
     const d = button.dataset;
     if ('buildItem' in d) return openDetail(button);
+    if ('equipCraftSet' in d) {
+      const route = buildRoutes.find(entry => entry.id === buildRouteId);
+      const set = suggestCraftingSets(route)[Number(d.equipCraftSet)];
+      const stage = route.stages.find(([level]) => level === (route.rerollLevel || 8));
+      if (set && stage) openBuildStage(route,stage,set.items);
+      return;
+    }
     if ('buildMaterialReset' in d) {
       ownedMaterials.clear();
       return refreshBuildCrafting();
@@ -1550,12 +1571,7 @@ function initEvents() {
     if (!d.buildOpen) return;
     const route = buildRoutes.find(entry => entry.id === d.buildOpen);
     const stage = route.stages.find(entry => entry[0] === Number(d.buildLevel));
-    const plan = {id:crypto.randomUUID(),name:`${route.name} · ${stage[0]}레벨`,folder:route.folder,
-      type:route.type,board:stageBoard(route,stage)};
-    plans.push(plan);
-    activatePlan(plan);
-    toast('빌드업 예시를 새 전장으로 열었습니다.');
-    window.scrollTo(0,0);
+    openBuildStage(route,stage);
   });
   $('#clear-search').addEventListener('click', () => {
     const search = $('#search');
