@@ -29,3 +29,7 @@ dist/assets/
 
 # Production bundle - include
 !dist/server/index.js
+
+# Local caches and source backups
+.wrangler/
+*.backup

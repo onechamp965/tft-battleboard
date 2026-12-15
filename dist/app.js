@@ -24,129 +24,25 @@ const summonTypes = {
   spotlight:{name:'스포트라이트',trait:'DA_Manager19',row:2,overlay:true},
   clone:{name:'라칸 분신',trait:'DA_Rakan19_UniqueTrait',row:1},
 };
-// 챔피언별 추천 증강체 맵핑
-const augmentRecommendationsByChampion = {
-  'DA_19_Ahri': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_AkaliKDA19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Akali_TrueDamage19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Alistar19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Alune19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Amumu19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Annie19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Aphelios19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Ashe19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Aurora19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Bard19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_BaronNashor19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Braum19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Briar19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Camille19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_DrMundo19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Draven19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Ekko19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Elise19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Evelynn19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Ezreal19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Galio19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Garen19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Gnar19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Gragas19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Graves19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Gwen19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Illaoi19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Janna19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Jax19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Jhin19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Jinx19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_KSante19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Kaisa19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Karthus19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Katarina19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Kayle19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Kayn19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Kennen19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Kobuko19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_LeeSin19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Leona19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Lillia19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Locke19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Lucian19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Lulu19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Lux19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Malzahar19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Mel19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_MissFortune19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Mordekaiser19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Nasus19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Neeko19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Nidalee19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Nunu19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Olaf19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Pyke19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Qiyana19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Rakan19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Rell19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_RenataGlasc19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Renekton19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Samira19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Senna19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Seraphine19_Indie': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Sett19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Shyvana19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Smeech19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Sona19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Swain19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Syndra19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Taliyah19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Taric19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Teemo19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Thresh19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Tibbers19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Tristana19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_TwistedFate19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Varus19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Vayne19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Vi19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Viego19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Vladimir19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Wukong19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Xayah19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Yasuo19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Yone19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Yorick19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Yunara19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Yuumi19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-  'DA_Zac19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_HeavyStrike'],
-  'DA_Zeri19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_GoldenTouchAugment'],
-  'DA_Ziggs19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Zoe19': ['DA_ManaDevice', 'DA_EarlyGoldAugment', 'DA_TomeOfTraits'],
-};
-
-// 특성별 추천 증강체
 const augmentRecommendationsByTrait = {
-  'DA_KDA19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'],
-  'DA_Vastaya19': ['DA_ManaDevice', 'DA_EarlyGoldAugment'],
-  'DA_Ocean19': ['DA_HeavyStrike', 'DA_MoneyPlanter'],
-  'DA_Rework19': ['DA_EarlyGoldAugment', 'DA_MoneyPlanter'],
-  'DA_Redeemer19': ['DA_ManaDevice', 'DA_EarlyGoldAugment'],
+  DA_KDA19: ['DA_KDA19_RunningWild', 'DA_KDA19_StarPower', 'DA_19_KDACirclet'],
+  DA_OceanSong19: ['DA_Oceansong19_EconAugment', 'DA_19_OceanSongCirclet'],
+  DA_Manager19: ['DA_Augment19_Manager_ManagementTrack', 'DA_Augment19_Manager_StakeholderMeeting'],
+  DA_Arcanist19: ['DA_19_ArcanistCirclet', 'DA_19_ArcanistCrown'],
 };
-
-// 공통 추천 증강체 (모든 조합)
-const universalAugments = ['DA_EarlyGoldAugment', 'DA_MoneyPlanter', 'DA_TomeOfTraits'];
+const universalAugments = ['DA_HealingOrbsI', 'DA_TradeSector', 'DA_PandorasItemsI'];
 
 const unlockExample = ['DA_KSante19','DA_Swain19','DA_Locke19','DA_Yunara19','DA_Illaoi19','DA_Braum19','DA_Mel19','DA_Nasus19','DA_Olaf19'];
 const tooltip = $('#tooltip');
 const dialog = $('#dialog');
-let data,
-
-let meta = {}; // 메타 데이터 (통계, 추천 아이템 등)
+let data, state, selected = null, pendingItem = null, dragging = null, guide = false;
+let meta = {};
 
 async function loadMetaData() {
   try {
     const response = await fetch('./meta.json');
     if (response.ok) {
       meta = await response.json();
-      console.log('메타 데이터 로드 완료:', meta);
     }
   } catch (error) {
     console.warn('메타 데이터 로드 실패:', error);
@@ -167,13 +63,13 @@ function renderChampionStats(championId) {
   if (!stats) return '';
   
   return `<div class="champion-stats">
+    <small>샘플 통계</small>
     <div class="stat-row"><strong>픽률:</strong> ${stats.pick_rate}%</div>
     <div class="stat-row"><strong>승률:</strong> ${stats.win_rate}%</div>
     <div class="stat-row"><strong>티어:</strong> <span class="tier-${stats.tier.toLowerCase()}">${stats.tier}</span></div>
   </div>`;
 }
 
- state, selected = null, pendingItem = null, dragging = null, guide = false;
 let activeTab = 'champions', activeView = 'builds', selectedSummon = null;
 const buildStarters = ['Gnar','Taric','Zoe','Ashe','Renekton','Viego','Olaf'];
 let buildStarter = 'Gnar', buildFilter = 'all', buildRouteId = 'vayne';
@@ -1015,10 +911,9 @@ function renderInspector() {
   $('#augment-count').textContent = `${state.augments.length}개`;
   $('#chosen-augments').innerHTML = state.augments.length ? `<div class="chosen">${state.augments.map(id => {
     const augment = data.augments[id];
-  renderRecommendedAugments();
-  renderRecommendedAugments();
     return `<button ${attr('augments',id)} data-augment-remove="${id}" aria-label="${escape(augment.name)} 상세 및 제거">${image(augment.icon)}</button>`;
   }).join('')}</div>` : '<div class="empty">증강체를 클릭하거나 여기로 끌어 추가하세요.</div>';
+  renderRecommendedAugments();
 }
 
 function filterOptions(tab) {
@@ -1394,57 +1289,21 @@ function removeEquipment(unit,slot) {
 
 function addAugment(id) {
   if (state.augments.includes(id)) return toast('이미 추가한 증강체입니다.');
-  edit(next => { next.augments.push(id); }
+  edit(next => { next.augments.push(id); });
+}
 
 function getRecommendedAugments() {
-  // 현재 보드의 챔피언과 특성을 기반으로 추천 증강체 수집
-  const recommended = new Set();
-  const champions = new Set();
-  const traits = new Set();
-  
-  // 보드의 모든 챔피언 수집
-  state.board.forEach(id => {
-    if (id && data.champions[id]) {
-      champions.add(id);
-      const champion = data.champions[id];
-      if (champion.traits) {
-        Object.keys(champion.traits).forEach(t => traits.add(t));
-      }
-    }
-  });
-  
-  // 챔피언별 추천 증강체 추가
-  champions.forEach(cId => {
-    if (augmentRecommendationsByChampion[cId]) {
-      augmentRecommendationsByChampion[cId].forEach(aId => {
-        if (!state.augments.includes(aId) && data.augments[aId]) {
-          recommended.add(aId);
-        }
-      });
-    }
-  });
-  
-  // 특성별 추천 증강체 추가
-  traits.forEach(tId => {
-    if (augmentRecommendationsByTrait[tId]) {
-      augmentRecommendationsByTrait[tId].forEach(aId => {
-        if (!state.augments.includes(aId) && data.augments[aId]) {
-          recommended.add(aId);
-        }
-      });
-    }
-  });
-  
-  // 추천 목록이 비어있으면 공통 추천 증강체 반환
-  if (recommended.size === 0) {
-    universalAugments.forEach(aId => {
-      if (!state.augments.includes(aId) && data.augments[aId]) {
-        recommended.add(aId);
-      }
-    });
+  const candidates = traitSummary().flatMap(({id}) => augmentRecommendationsByTrait[id] || []);
+  for (const unit of state.board.filter(Boolean)) {
+    const role = data.champions[unit.id]?.role || '';
+    if (role.endsWith('Tank')) candidates.push('DA_TankApprentice');
+    else if (role.endsWith('Fighter')) candidates.push('DA_FighterApprentice');
+    else if (role.startsWith('AP')) candidates.push('DA_CasterApprentice');
+    else if (role.startsWith('AD')) candidates.push('DA_MarksmanApprentice');
   }
-  
-  return Array.from(recommended).slice(0, 5); // 최대 5개까지만 반환
+  const available = id => data.augments[id] && !state.augments.includes(id);
+  const recommendations = [...new Set(candidates.filter(available))];
+  return (recommendations.length ? recommendations : universalAugments.filter(available)).slice(0, 5);
 }
 
 function renderRecommendedAugments() {
@@ -1460,10 +1319,8 @@ function renderRecommendedAugments() {
   
   container.innerHTML = `<div class="recommended">${recommended.map(id => {
     const augment = data.augments[id];
-    return `<button ${attr('augments',id)} class="recommended-aug" aria-label="${escape(augment.name)} 추가" title="${escape(augment.name)}">${image(augment.icon)}</button>`;
+    return `<button type="button" data-catalog ${attr('augments',id)} class="recommended-aug" aria-label="${escape(augment.name)} 추가" title="${escape(augment.name)}">${image(augment.icon)}</button>`;
   }).join('')}</div>`;
-}
-);
 }
 
 function chooseCell(index) {
